@@ -31,12 +31,14 @@ Running 4 parallel Claude Code sessions? Spinning up a Codex CLI job while Claud
 
 - 🎯 **Glanceable status** — color-coded dots for every live agent session, always visible in the notch
 - ⚡ **Click-to-jump** — focus the exact iTerm2 / WezTerm / Kitty pane in one click
-- 🤖 **Multi-agent** — supports Claude Code and Codex CLI today; more agents coming
+- 🤖 **Multi-agent** — supports Claude Code, Codex CLI, and opencode today; more agents coming
 - 💻 **Multi-terminal** — iTerm2, WezTerm, Kitty, and any terminal as fallback
 - 💰 **Cost tracking** — live token usage and estimated spend per session
+- ⌨️ **Act in place** — approve permissions, approve plans, and answer questions right from the notch (keys `1`/`2`/`3`/`4` + `Esc`)
 - 🔔 **Completion sound** — subtle chime when a session finishes
 - 🎨 **Themes** — dark, light, minimal, vibrant glassmorphism
 - 🔒 **100% local** — no accounts, no cloud, no telemetry; HTTP server binds to `127.0.0.1` only
+- 🪵 **Local crash logs** — diagnostics written to `~/Library/Logs/NotchDeck/` on crash; nothing is uploaded
 - ⚙️ **Self-configuring** — auto-installs agent hooks on first launch
 
 ---
@@ -68,6 +70,7 @@ Approve, deny, or grant temporary access for file changes and tool usage with in
 |-------|--------|--------------|
 | [Claude Code](https://claude.ai/code) (Anthropic) | ✅ Supported | ✅ |
 | [Codex CLI](https://github.com/openai/codex) (OpenAI) | ✅ Supported | ✅ |
+| [opencode](https://opencode.ai) | ✅ Supported | ✅ |
 | Gemini CLI (Google) | 🔜 Planned | — |
 | Aider | 🔜 Planned | — |
 | Custom agents | Via HTTP API | — |
@@ -163,24 +166,29 @@ See [docs/architecture.md](docs/architecture.md) for the full technical breakdow
 
 ## 🗺️ Roadmap
 
-**v1 — Core (current — open source, free)**
-- [x] Claude Code support
-- [x] Codex CLI support
-- [x] iTerm2, WezTerm, Kitty jump support
-- [x] Cost & token tracking
-- [x] Themes (3 included free)
+**v1 — Core & Act in Place (Shipped · Open Source, Free)**
+- [x] Claude Code hook integration
+- [x] Codex CLI & opencode adapter support
+- [x] iTerm2, WezTerm, Kitty pane-level jumping
+- [x] Live cost & token tracking
+- [x] Act-in-place decisions (permissions, plan approvals, prompt questions)
+- [x] Fast keyboard decision shortcuts (`1`/`2`/`3`/`4` + `Esc`)
+- [x] Local crash diagnostics & zero-telemetry privacy
+- [x] 10 customizable themes & completion audio chimes
 
-**v2 — Act in Place** *(planned · Pro)*
-- [ ] Approve / deny permissions directly from the notch — no terminal switch
-- [ ] Answer prompts inline
-- [ ] Remembered decisions per project
+**v2 — Autonomous Agent Orchestration & Intelligence (In Progress)**
+- [ ] **Autonomous Claude Agent Steering** — spawn, pause, and steer background Claude Code sessions directly from the notch
+- [ ] **Smart Plan Diffs & Summaries** — Claude-powered telemetry parsing and smart context reduction for rapid review
+- [ ] **Model Context Protocol (MCP) Inspector** — visualize active MCP tools, resources, and permission policies in place
+- [ ] **Session History & Analytics** — searchable transcripts, token burn trends, and exportable audit logs
+- [ ] **Global Hotkey & Menu Bar Fallback** — instant toggle (⌘⇧N) and external monitor / menu bar support
 
-**v3 & Beyond** *(planned · Pro)*
-- [ ] Gemini CLI, Aider, Cursor agents
-- [ ] Ghostty precise jump
-- [ ] SSH remote session relay
-- [ ] Session history & replay
-- [ ] Mobile companion app
+**v3 — Multi-Agent Coordination & Remote (Planned)**
+- [ ] **Multi-Agent Orchestration** — delegate tasks and route context between parallel Claude Code and coding agents
+- [ ] **SSH & Remote Dev Relay** — monitor remote dev containers, VMs, and cloud agent sessions
+- [ ] **New Agent Adapters** — Gemini CLI, Aider, Cursor background agents
+- [ ] **Ghostty & Warp Native Jumping** — precise pane focus for next-gen terminals
+- [ ] **Mobile Companion (iOS)** — push notifications and remote permission sign-off on the go
 
 ---
 
@@ -191,7 +199,7 @@ NotchDeck's core is **open source and free forever** (MIT). Pro unlocks power-us
 | Feature | Free | Pro |
 |---------|------|-----|
 | Agent sessions | Up to 3 | Unlimited |
-| Claude Code & Codex CLI | ✅ | ✅ |
+| Claude Code, Codex CLI & opencode | ✅ | ✅ |
 | Click-to-jump terminal focus | ✅ | ✅ |
 | Cost & token tracking | ✅ | ✅ |
 | Themes | 3 | All (+ custom) |

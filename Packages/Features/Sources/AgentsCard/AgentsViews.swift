@@ -63,13 +63,13 @@ private struct StateMark: View {
 
 private extension AgentSession.State {
     var icon: String {
-        switch self { case .working: "ellipsis"; case .waiting: "hand.raised.fill"; case .done: "checkmark"; case .failed: "exclamationmark.triangle.fill"; case .ready: "minus" }
+        switch self { case .working: "ellipsis"; case .waiting: "hand.raised.fill"; case .done: "checkmark"; case .failed: "exclamationmark.triangle.fill"; case .ready: "minus"; case .background: "hourglass" }
     }
     var color: Color {
-        switch self { case .working: Accent.green.color; case .waiting: Palette.highlight.color; case .failed: Accent.coral.color; case .done, .ready: Palette.inkSoft.color }
+        switch self { case .working, .background: Accent.green.color; case .waiting: Palette.highlight.color; case .failed: Accent.coral.color; case .done, .ready: Palette.inkSoft.color }
     }
     var words: String {
-        switch self { case .working: "Working"; case .waiting: "Waits for you"; case .done: "Done"; case .failed: "Stopped by an error"; case .ready: "Ready" }
+        switch self { case .working: "Working"; case .waiting: "Waits for you"; case .done: "Done"; case .failed: "Stopped by an error"; case .ready: "Ready"; case .background: "Works in the background" }
     }
 }
 
@@ -111,9 +111,14 @@ private struct SessionRow: View {
             }
             .lineLimit(1)
             Group {
-                if !session.task.isEmpty { Text(session.task).font(.deckBody).foregroundStyle(Palette.ink.color).lineLimit(lines) }
-                if lines > 1 { Spacer(minLength: 0) }
-                Text(note).font(.deckCaption).foregroundStyle(Palette.inkSoft.color).lineLimit(max(1, lines - 1))
+                if session.task.isEmpty {
+                    // Seen for the first time in the middle of its work.
+                    Text(note).font(.deckBody).foregroundStyle(Palette.ink.color).lineLimit(lines + 1)
+                } else {
+                    Text(session.task).font(.deckBody).foregroundStyle(Palette.ink.color).lineLimit(lines)
+                    if lines > 1 { Spacer(minLength: 0) }
+                    Text(note).font(.deckCaption).foregroundStyle(Palette.inkSoft.color).lineLimit(max(1, lines - 1))
+                }
             }
             .multilineTextAlignment(.leading)
             .padding(.leading, 24)

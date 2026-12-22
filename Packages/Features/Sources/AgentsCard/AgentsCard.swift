@@ -22,7 +22,8 @@ public final class AgentsCard: NotchCard {
         if let flash { return LiveInfo(style: .below, urgency: 90, label: flash.label, opensPage: current != nil) }
         if let current { return LiveInfo(urgency: 80, label: "\(name(of: current)) asks for you", opensPage: true) }
         // Quieter than a song's countdown to a meeting, louder than the song.
-        return board.working > 0 ? LiveInfo(urgency: 20, label: board.working == 1 ? "1 agent working" : "\(board.working) agents working") : nil
+        if board.working > 0 { return LiveInfo(urgency: 20, label: board.working == 1 ? "1 agent working" : "\(board.working) agents working") }
+        return board.inBackground > 0 ? LiveInfo(urgency: 15, label: "\(board.inBackground) \(board.inBackground == 1 ? "agent has" : "agents have") work in the background") : nil
     }
 
     struct Flash: Equatable { let icon: String, name: String, text: String; var label: String { "\(name): \(text)" } }
@@ -135,6 +136,8 @@ public final class AgentsCard: NotchCard {
             }
             flash = Flash(icon: "hand.raised.fill", name: name(of: pending), text: text)
         case .needsInput(let session): flash = Flash(icon: "hand.raised.fill", name: session.name, text: session.note.isEmpty ? "Needs you" : session.note)
+        case .finished(let session) where session.state == .background:
+            flash = Flash(icon: "hourglass", name: session.name, text: session.note); needsYou = false
         case .finished(let session): flash = Flash(icon: "checkmark.circle.fill", name: session.name, text: "Done"); needsYou = false
         case .failed(let session): flash = Flash(icon: "exclamationmark.triangle.fill", name: session.name, text: "Stopped by an error")
         }
@@ -262,10 +265,10 @@ public final class AgentsCard: NotchCard {
     @ViewBuilder public func compact(_ slot: CompactSlot) -> some View {
         switch slot {
         case .leading:
-            Image(systemName: current == nil ? icon : "hand.raised.fill").font(.system(size: 12, weight: .medium))
+            Image(systemName: current != nil ? "hand.raised.fill" : board.working > 0 ? icon : "hourglass").font(.system(size: 12, weight: .medium))
                 .foregroundStyle(current == nil ? accent : Palette.highlight.color)
         case .trailing:
-            Text("\(current == nil ? board.working : board.pending.count)").font(.deckMono)
+            Text("\(current != nil ? board.pending.count : board.working > 0 ? board.working : board.inBackground)").font(.deckMono)
                 .foregroundStyle(current == nil ? accent : Palette.highlight.color)
         case .below: if let flash { FlashRow(flash: flash) }
         }

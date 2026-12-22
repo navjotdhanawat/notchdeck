@@ -44,7 +44,7 @@ struct AgentBoardTests {
         _ = board.apply(message(.willUse(bash)), at: now + 5)
         #expect(board.sessions[0].task == "Fix it" && board.sessions[0].note == "Runs ls" && board.working == 1)
         #expect(board.sessions[0].since == now, "a new tool is not a new state")
-        guard case .finished = board.apply(message(.finished("All good.")), at: now + 9) else { return #expect(Bool(false)) }
+        guard case .finished = board.apply(message(.finished("All good.", running: [])), at: now + 9) else { return #expect(Bool(false)) }
         #expect(board.sessions[0].state == .done && board.sessions[0].note == "All good." && board.working == 0)
         _ = board.apply(message(.ended), at: now)
         #expect(board.sessions.isEmpty)
@@ -61,7 +61,7 @@ struct AgentBoardTests {
         #expect(board.pending.isEmpty)
     }
 
-    @Test(arguments: [AgentMessage.Event.finished(""), .failed("x"), .interrupted, .prompted("next"), .ended]) func theEndOfATurnSettlesItsQuestions(_ event: AgentMessage.Event) {
+    @Test(arguments: [AgentMessage.Event.finished("", running: []), .failed("x"), .interrupted, .prompted("next"), .ended]) func theEndOfATurnSettlesItsQuestions(_ event: AgentMessage.Event) {
         var board = AgentBoard()
         _ = board.apply(message(.asks(ask()), "a"), at: now)
         _ = board.apply(message(.asks(ask()), "b", process: 8), at: now)
@@ -69,9 +69,38 @@ struct AgentBoardTests {
         #expect(board.pending.map(\.session.session) == ["b"])
     }
 
+    @Test func aTurnThatLeavesWorkRunningIsNotDone() {
+        var board = AgentBoard()
+        _ = board.apply(message(.prompted("Test it")), at: now)
+        guard case .finished(let told) = board.apply(message(.finished("Started.", running: ["Memory test", "Server"])), at: now) else { return #expect(Bool(false)) }
+        #expect(told.state == .background && told.note == "Still running: Memory test and 1 more")
+        #expect(board.working == 0 && board.inBackground == 1)
+        _ = board.apply(message(.woken("Memory test completed")), at: now + 9)
+        #expect(board.working == 1 && board.sessions[0].task == "Test it" && board.sessions[0].note == "Memory test completed")
+        #expect(board.apply(message(.finished("", running: ["Server"])), at: now + 10) == nil, "one background task after another is no news")
+        _ = board.apply(message(.woken("")), at: now + 11)
+        guard case .finished = board.apply(message(.finished("All good.", running: [])), at: now + 12) else { return #expect(Bool(false)) }
+        #expect(board.sessions[0].state == .done && board.inBackground == 0)
+    }
+
+    @Test func aHelpersQuestionOutlivesTheTurn() {
+        var board = AgentBoard()
+        _ = board.apply(message(.prompted("x")), at: now)
+        _ = board.apply(message(.asks(ask()), helper: true), at: now)
+        _ = board.apply(message(.finished("", running: ["Helper"])), at: now)
+        #expect(board.pending.count == 1)
+        _ = board.apply(message(.woken("")), at: now)
+        #expect(board.pending.count == 1)
+        _ = board.apply(message(.finished("", running: ["Helper"])), at: now)
+        _ = board.apply(message(.willUse(bash), helper: true), at: now)
+        #expect(board.sessions[0].state == .background && board.sessions[0].note == "Runs ls")
+        _ = board.apply(message(.finished("", running: [])), at: now)
+        #expect(board.pending.isEmpty)
+    }
+
     @Test func whatNeedsTheOwnerIsFirst() {
         var board = AgentBoard()
-        _ = board.apply(message(.finished(""), "done", process: 1), at: now + 3)
+        _ = board.apply(message(.finished("", running: []), "done", process: 1), at: now + 3)
         _ = board.apply(message(.prompted("x"), "works", process: 2), at: now)
         _ = board.apply(message(.asks(ask()), "asks", process: 3), at: now)
         #expect(board.sorted.map(\.name) == ["asks", "works", "done"])
@@ -101,18 +130,18 @@ struct AgentBoardTests {
     @Test func aNoteBetweenAgentsKeepsTheOwnersTask() async throws {
         let card = try await card()
         send(message(.prompted("Fix it")))
-        send(message(.prompted("")))
+        send(message(.woken("")))
         #expect(card.board.sessions[0].task == "Fix it" && card.board.working == 1)
     }
 
     @Test func needingYouSoundsUnlikeFinishing() async throws {
         var heard: [Bool] = []
         let card = try await card(sound: { heard.append($0) })
-        send(message(.finished("ok")))
+        send(message(.finished("ok", running: [])))
         #expect(heard.isEmpty, "off until turned on")
         card.setSound(true)
         send(message(.asks(ask())))
-        send(message(.finished("ok")))
+        send(message(.finished("ok", running: [])))
         #expect(heard == [true, false])
     }
 
@@ -180,10 +209,10 @@ struct AgentBoardTests {
     @Test func soundIsOffUntilChosenAndRemembered() async throws {
         var played = 0
         let card = try await card { _ in played += 1 }
-        send(message(.finished("")))
+        send(message(.finished("", running: [])))
         #expect(played == 0)
         card.setSound(true)
-        send(message(.finished("")))
+        send(message(.finished("", running: [])))
         #expect(played == 1)
         card.stop()
         #expect(link.receive == nil && card.live == nil)

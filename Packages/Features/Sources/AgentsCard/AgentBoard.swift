@@ -3,7 +3,11 @@ import NotchServices
 
 /// One running agent, as the deck shows it.
 nonisolated struct AgentSession: Identifiable, Equatable, Sendable {
-    enum State: Equatable, Sendable { case working, waiting, done, failed, ready }
+    enum State: Equatable, Sendable {
+        case working, waiting, done, failed, ready
+        /// The turn is over, but something it started still runs.
+        case background
+    }
     struct ID: Hashable, Sendable { let agent: AgentKind, session: String }
 
     let id: ID
@@ -15,6 +19,8 @@ nonisolated struct AgentSession: Identifiable, Equatable, Sendable {
     var task = ""
     /// What it does or said last.
     var note = ""
+    /// Whether the owner started this turn. Otherwise background work did.
+    var isOwnersTurn = true
     /// Since when it has been in this state.
     var since: Date
     var name: String { folder.isEmpty ? id.agent.name : (folder as NSString).lastPathComponent }
@@ -37,12 +43,13 @@ nonisolated struct AgentBoard: Equatable, Sendable {
 
     func session(_ id: AgentSession.ID) -> AgentSession? { sessions.first { $0.id == id } }
     var working: Int { sessions.count { $0.state == .working } }
+    var inBackground: Int { sessions.count { $0.state == .background } }
 
     /// What needs the owner first, then what works, then the rest. The newest first in each.
     var sorted: [AgentSession] {
         func rank(_ session: AgentSession) -> Int {
             if pending.contains(where: { $0.session == session.id }) || session.state == .waiting { return 0 }
-            return session.state == .working ? 1 : 2
+            return session.state == .working ? 1 : session.state == .background ? 2 : 3
         }
         return sessions.sorted { (rank($0), $1.since) < (rank($1), $0.since) }
     }
@@ -73,32 +80,46 @@ nonisolated struct AgentBoard: Equatable, Sendable {
         case .started: break
         case .prompted(let prompt):
             settle(id)
-            // A note between agents goes on with what the owner asked for.
-            if !prompt.isEmpty { session.task = Self.line(prompt) }
+            session.task = Self.line(prompt)
             session.note = ""
+            session.isOwnersTurn = true
             session.state = .working
             session.since = now
-        case .willUse(let tool):
+        case .woken(let reason):
+            // The owner's task stays, and so does a helper's open question.
+            if session.state != .working { session.isOwnersTurn = false }
             turn(.working)
+            session.note = Self.line(reason)
+        case .willUse(let tool):
+            // A helper in the background does not start the agent's own turn again.
+            if !(message.isFromHelper && session.state == .background) { turn(.working) }
             session.note = tool.activity
         case .didUse(let tool):
             // Answered in the agent's own window. Its hook does not hear about that, but the tool ran.
             pending.removeAll { $0.session == id && $0.request.tool.isSameCall(as: tool) }
             if session.state == .waiting { turn(.working) }
         case .asks(let request):
-            turn(.working)
+            if !(message.isFromHelper && session.state == .background) { turn(.working) }
             pending.append(Pending(request: request, session: id, isFromHelper: message.isFromHelper, since: now))
             news = .asks(request)
         case .needsInput(let text):
             turn(.waiting)
             session.note = Self.line(text)
             news = .needsInput(session)
-        case .finished(let text):
+        case .finished(let text, let running):
             // A helper that stops says so with another event. This is the agent itself.
-            settle(id)
-            turn(.done)
-            session.note = Self.line(text)
-            news = .finished(session)
+            if let first = running.first {
+                pending.removeAll { $0.session == id && !$0.isFromHelper }
+                turn(.background)
+                session.note = "Still running: " + Self.line(first) + (running.count > 1 ? " and \(running.count - 1) more" : "")
+                // Going from one background task to the next is no news.
+                if session.isOwnersTurn { news = .finished(session) }
+            } else {
+                settle(id)
+                turn(.done)
+                session.note = Self.line(text)
+                news = .finished(session)
+            }
         case .failed(let text):
             settle(id)
             turn(.failed)

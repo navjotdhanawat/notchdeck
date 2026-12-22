@@ -49,6 +49,7 @@ Radii: deck 32, tile 14, row 8. Buttons and pills are fully round.
   or a short time right. Never a sentence.
 - Open: 640 pt wide, 420 for Media. Every page is 216 pt high, so the page pill stays under the pointer.
   Only something that needs an answer is higher, up to 280 pt.
+- An agent whose turn is over while something it started still runs shows a green hourglass, never a checkmark.
 - One or two agents get tall tiles with more of the task. From three on they are low rows.
 - Home widgets without content share one layout, so icons, titles and buttons line up.
 - The strip beside the notch holds the page's round buttons, left and right. The camera area

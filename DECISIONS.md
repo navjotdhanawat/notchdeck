@@ -131,3 +131,7 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     for needing you. Haptics go through a closure from the app, so the shell stays free of system calls.
 62. **Agent activity uses the agent's own description of a command**, but a permission question always
     names the exact command. A description could be wrong, and that is what gets approved.
+63. **An agent is done only when nothing of it runs any more.** Claude Code lists background tasks and
+    planned wake-ups when a turn ends. While there are any, the agent shows an hourglass and what still
+    runs. It tells you when a turn you asked for ends, and when everything has, but not in between.
+    A server left running keeps the hourglass, which is true. Codex reports no background work.

@@ -84,10 +84,13 @@ public nonisolated struct AgentMessage: Equatable, Sendable {
     public enum Event: Equatable, Sendable {
         case started
         case prompted(String)
+        /// Went on without the owner, for example because background work ended. Says why, if known.
+        case woken(String)
         case willUse(ToolUse), didUse(ToolUse)
         case asks(AgentRequest)
         case needsInput(String)
-        case finished(String)
+        /// The turn is over. `running` names what goes on without it and will wake the agent again.
+        case finished(String, running: [String])
         case failed(String)
         case interrupted
         case ended
@@ -137,19 +140,32 @@ nonisolated enum AgentFormat {
         func text(_ key: String) -> String { body[key] as? String ?? "" }
         switch name {
         case "SessionStart": return .started
-        case "UserPromptSubmit": return .prompted(typed(text("prompt")))
+        case "UserPromptSubmit":
+            let typed = typed(text("prompt"))
+            guard typed.isEmpty else { return .prompted(typed) }
+            return .woken(text("prompt").firstMatch(of: /(?s)<summary>(.*?)<\/summary>/).map { visible(String($0.1)) } ?? "")
         case "PreToolUse": return tool(body, folder).map { .willUse($0) }
         case "PostToolUse", "PostToolUseFailure": return tool(body, folder).map { .didUse($0) }
         case "PermissionRequest": return request(id: id, agent: agent, body: body, folder: folder).map { .asks($0) }
         case "Notification":
             let wanted = ["elicitation_dialog", "elicitation_url_dialog", "agent_needs_input"]
             return wanted.contains(text("notification_type")) ? .needsInput(text("message")) : nil
-        case "Stop": return .finished(text("last_assistant_message"))
+        case "Stop": return .finished(text("last_assistant_message"), running: running(body))
         case "StopFailure": return .failed(text("last_assistant_message").isEmpty ? text("error") : text("last_assistant_message"))
         case "Interrupt": return .interrupted
         case "SessionEnd": return .ended
         default: return nil
         }
+    }
+
+    /// Background work and wake-ups the session has planned itself, in the agent's words.
+    private static func running(_ body: [String: Any]) -> [String] {
+        let ended = ["completed", "failed", "killed", "stopped", "cancelled", "canceled"]
+        let tasks = (body["background_tasks"] as? [[String: Any]] ?? []).filter { !ended.contains($0["status"] as? String ?? "") }
+        return tasks.map { task in
+            let words = ["description", "name", "command", "type"].lazy.compactMap { task[$0] as? String }.first { !$0.isEmpty }
+            return visible((words ?? "a task").split(whereSeparator: \.isNewline).joined(separator: " "))
+        } + (body["session_crons"] as? [[String: Any]] ?? []).map { _ in "a planned wake-up" }
     }
 
     private static func tool(_ body: [String: Any], _ folder: String, exact: Bool = false) -> ToolUse? {

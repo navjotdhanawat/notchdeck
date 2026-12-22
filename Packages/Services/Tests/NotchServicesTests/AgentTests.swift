@@ -25,7 +25,13 @@ struct AgentFormatTests {
         let found = try #require(message(["hook_event_name": "UserPromptSubmit", "prompt": "Fix the login"]))
         #expect(found.event == .prompted("Fix the login") && found.session == "s1" && found.folder == "/work/shop" && found.process == 42)
         #expect(found.place == SessionPlace(bundleID: "com.apple.Terminal", tty: "ttys003", variables: ["TERM_PROGRAM": "x"]))
-        #expect(message(["hook_event_name": "Stop", "last_assistant_message": "Done."])?.event == .finished("Done."))
+        #expect(message(["hook_event_name": "Stop", "last_assistant_message": "Done."])?.event == .finished("Done.", running: []))
+        // As Claude Code 2.1.353 sends it.
+        #expect(message(["hook_event_name": "Stop", "last_assistant_message": "Started.", "session_crons": [["id": "c", "prompt": "x"]], "background_tasks": [
+            ["id": "a", "type": "shell", "status": "running", "description": "Wait a bit", "command": "sleep 12"], ["id": "b", "type": "shell", "status": "completed", "description": "Old"],
+            ["id": "c", "type": "monitor", "status": "running", "description": "", "command": "tail -f\nlog"]]])?.event == .finished("Started.", running: ["Wait a bit", "tail -f log", "a planned wake-up"]))
+        #expect(message(["hook_event_name": "UserPromptSubmit", "prompt": "<task-notification>\n<status>completed</status>\n<summary>Background command \"Wait a bit\" completed</summary>\n</task-notification>"])?.event
+            == .woken("Background command \"Wait a bit\" completed"))
         #expect(message(["hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": ["file_path": "/work/shop/a/b.swift"], "agent_id": "h"])?.isFromHelper == true)
     }
 

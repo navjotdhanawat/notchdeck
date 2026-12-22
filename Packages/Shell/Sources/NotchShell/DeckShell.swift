@@ -1,0 +1,119 @@
+import AppKit
+import NotchCore
+import NotchDesign
+
+/// Keeps one deck on every display, through plugging in, waking and full screen.
+public final class DeckShell {
+    public private(set) var decks: [DeckController] = []
+    public var openSettings: () -> Void = {} { didSet { for deck in decks { deck.model.openSettings = openSettings } } }
+
+    private let registry: CardRegistry
+    private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
+
+    /// The self-test turns `followsPointer` off, so whoever uses the Mac meanwhile does not disturb it.
+    private let followsPointer: Bool
+    private let haptics: Haptics
+
+    public init(registry: CardRegistry, followsPointer: Bool = true, haptics: Haptics = .none) {
+        self.registry = registry
+        self.followsPointer = followsPointer
+        self.haptics = haptics
+    }
+
+    public func start() {
+        rebuild()
+        let workspace = NSWorkspace.shared.notificationCenter
+        observe(.default, NSApplication.didChangeScreenParametersNotification) { $0.rebuild() }
+        observe(workspace, NSWorkspace.didWakeNotification) { $0.rebuild() }
+        observe(workspace, NSWorkspace.activeSpaceDidChangeNotification) { $0.hidePillsInFullScreen() }
+        observe(.default, NSWindow.didResignKeyNotification) { shell in
+            // Which window is key next is known only after this event.
+            Task { for deck in shell.decks { deck.keyWindowChanged() } }
+        }
+        // Coming back from System Settings, a permission may have changed.
+        observe(workspace, NSWorkspace.didDeactivateApplicationNotification) { $0.registry.recheckPermissions() }
+    }
+
+    public func stop() {
+        for (center, observer) in observers { center.removeObserver(observer) }
+        observers = []
+        for deck in decks { deck.remove() }
+        decks = []
+    }
+
+    /// The deck on the display with the pointer.
+    public var currentDeck: DeckController? {
+        decks.first { NSMouseInRect(NSEvent.mouseLocation, $0.screenFrame, false) } ?? decks.first
+    }
+
+    /// The deck's shortcut. Pressing it again closes the deck.
+    public func toggle() {
+        guard let deck = currentDeck else { return }
+        if deck.model.phase == .open { deck.close("shortcut") } else { deck.open(byShortcut: true) }
+    }
+
+    /// A card's own shortcut. It closes the deck when that card is already in front.
+    public func toggle(_ id: CardID) {
+        guard let deck = currentDeck else { return }
+        if deck.model.phase == .open, deck.model.page == .card(id) {
+            deck.close("shortcut")
+        } else {
+            deck.open(.card(id), byShortcut: true)
+        }
+    }
+
+    // MARK: Displays
+
+    private func rebuild() {
+        let screens = NSScreen.screens
+        var kept: [DeckController] = []
+        for screen in screens {
+            if let deck = decks.first(where: { $0.displayID == screen.displayID && $0.screenFrame == screen.frame
+                && $0.model.geometry == NotchGeometry(screen: screen) }) {
+                deck.panel.orderFrontRegardless()
+                kept.append(deck)
+            } else {
+                let deck = DeckController(screen: screen, registry: registry, followsPointer: followsPointer, haptics: haptics)
+                deck.model.openSettings = openSettings
+                kept.append(deck)
+            }
+        }
+        for deck in decks where !kept.contains(where: { $0 === deck }) { deck.remove() }
+        decks = kept
+        hidePillsInFullScreen()
+    }
+
+    /// A notch is always there. A pill would float over a film, so it hides.
+    private func hidePillsInFullScreen() {
+        let pills = decks.filter { !$0.model.geometry.hasNotch }
+        guard !pills.isEmpty else { return }
+        let windows = FullScreen.windowFrames()
+        for deck in pills {
+            if FullScreen.covers(CGDisplayBounds(deck.displayID), windows: windows) {
+                deck.close("full screen")
+                deck.panel.orderOut(nil)
+            } else {
+                deck.panel.orderFrontRegardless()
+            }
+        }
+    }
+
+    private func observe(_ center: NotificationCenter, _ name: Notification.Name, _ handle: @escaping @MainActor @Sendable (DeckShell) -> Void) {
+        observers.append((center, center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { handle(self) } }
+        }))
+    }
+}
+
+nonisolated enum FullScreen {
+    /// Frames of ordinary windows on screen now, in display coordinates. Needs no permission.
+    static func windowFrames() -> [CGRect] {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] ?? []
+        return list.compactMap { window in
+            guard window[kCGWindowLayer] as? Int == 0, let bounds = window[kCGWindowBounds] else { return nil }
+            return CGRect(dictionaryRepresentation: bounds as! CFDictionary)
+        }
+    }
+
+    static func covers(_ display: CGRect, windows: [CGRect]) -> Bool { windows.contains(display) }
+}

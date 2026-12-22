@@ -1,10 +1,10 @@
 cask "notchdeck" do
-  version "0.3.1"
-  sha256 "284b46c4468c8cb1be667c7ce62d5fee50fd5817f915fc0c89c3d79c7b972a9d"
+  version "1.0.0"
+  sha256 "44fcaf64b1a0bcf8e7d5f526f660e40a1b1253a4534f9b7e13995b0552db7068"
 
   url "https://github.com/navjotdhanawat/notchdeck/releases/download/v#{version}/NotchDeck.dmg"
   name "NotchDeck"
-  desc "MacBook notch AI agent command deck"
+  desc "Files, clipboard, coding agents, music and meetings in the notch"
   homepage "https://notchdeck.app/"
 
   livecheck do
@@ -12,7 +12,7 @@ cask "notchdeck" do
     strategy :sparkle
   end
 
-  depends_on macos: :sonoma
+  depends_on macos: :tahoe
 
   app "NotchDeck.app"
 

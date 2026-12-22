@@ -1,6 +1,27 @@
 {
-  "framework": "nextjs",
-  "buildCommand": "next build",
-  "devCommand": "next dev",
-  "installCommand": "npm install"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "redirects": [
+    { "source": "/install.sh", "destination": "https://raw.githubusercontent.com/navjotdhanawat/notchdeck/main/install.sh", "permanent": false },
+    { "source": "/api/install", "destination": "https://raw.githubusercontent.com/navjotdhanawat/notchdeck/main/install.sh", "permanent": false },
+    { "source": "/download", "destination": "https://github.com/navjotdhanawat/notchdeck/releases/latest/download/NotchDeck.dmg", "permanent": false },
+    { "source": "/api/download", "destination": "https://github.com/navjotdhanawat/notchdeck/releases/latest/download/NotchDeck.dmg", "permanent": false },
+    { "source": "/appcast.xml", "destination": "https://raw.githubusercontent.com/navjotdhanawat/notchdeck/main/appcast.xml", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" }
+      ]
+    },
+    { "source": "/(fonts|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+  ]
 }

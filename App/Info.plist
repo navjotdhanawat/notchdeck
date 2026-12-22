@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.navjotdhanawat.NotchDeck</string>
+<key>CFBundleName</key><string>NotchDeck</string>
+<key>CFBundleDisplayName</key><string>NotchDeck</string>
+<key>CFBundleExecutable</key><string>NotchDeck</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconName</key><string>AppIcon</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>SUFeedURL</key><string>https://raw.githubusercontent.com/navjotdhanawat/notchdeck/main/appcast.xml</string>
+<key>SUPublicEDKey</key><string>ws4PP72vXmpWRfyh2LXpiFfuFOZFXuF1BlfhO6qDfCo=</string>
+<key>LSUIElement</key><true/>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Shows your next events in the notch and adds the ones you type there. Nothing leaves this Mac.</string>
+<key>NSAppleEventsUsageDescription</key><string>Shows and controls the song that is playing, and brings the terminal tab of an agent to the front.</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+</dict></plist>

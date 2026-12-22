@@ -1,0 +1,144 @@
+import NotchCore
+import SwiftUI
+import Testing
+@testable import NotchShell
+
+@Observable final class StubCard: NotchCard {
+    let id: CardID
+    let title: String
+    let summary = "A stub."
+    let icon = "star"
+    let accent = Color.red
+    var widgetWidth: WidgetWidth?
+    var live: LiveInfo?
+    let asks: Bool
+    var closes = 0
+    init(_ id: CardID, widget: WidgetWidth? = nil, asks: Bool = false) {
+        self.id = id; title = id.rawValue; widgetWidth = widget; self.asks = asks
+    }
+    var requiredPermissions: [any Permission] { asks ? [Ask()] : [] }
+    func start() async throws {}
+    func stop() {}
+    func deckClosed() { closes += 1 }
+    func expanded(_ placement: CardPlacement) -> some View { Text(title) }
+    struct Ask: Permission {
+        let name = "Test", reason = "Test.", settingsURL: URL? = nil
+        func status() async -> PermissionStatus { .denied }
+        func request() async -> PermissionStatus { .denied }
+    }
+}
+
+func running(_ cards: [any NotchCard], off: [CardID] = []) async -> CardRegistry {
+    let registry = CardRegistry(cards: cards)
+    registry.startCards()
+    for id in off { registry.turnOff(id) }
+    for _ in 0..<200 where registry.cards.contains(where: { registry.phase(of: $0.id) == .starting }) {
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return registry
+}
+
+let notch = NotchGeometry(width: 185, height: 32, hasNotch: true)
+
+struct GeometryTests {
+    @Test func readsTheNotchFromTheScreen() {
+        let left = CGRect(x: 0, y: 950, width: 663.5, height: 32), right = CGRect(x: 848.5, y: 950, width: 663.5, height: 32)
+        #expect(NotchGeometry(screenWidth: 1512, left: left, right: right, topInset: 32) == notch)
+    }
+
+    @Test func usesThePillWithoutANotch() {
+        #expect(NotchGeometry(screenWidth: 1920, left: nil, right: nil, topInset: 0) == .pill)
+        #expect(NotchGeometry(screenWidth: 100, left: CGRect(x: 0, y: 0, width: 60, height: 9), right: CGRect(x: 60, y: 0, width: 60, height: 9), topInset: 9) == .pill)
+    }
+
+    @Test func fullScreenIsAWindowOfTheDisplaysSize() {
+        let display = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
+        #expect(FullScreen.covers(display, windows: [CGRect(x: 0, y: 0, width: 10, height: 10), display]))
+        #expect(!FullScreen.covers(display, windows: [display.insetBy(dx: 0, dy: 12)]))
+    }
+}
+
+struct PageTests {
+    @Test func orderWrapsAndSkipsCardsThatAreOff() async {
+        let registry = await running([StubCard("a"), StubCard("b"), StubCard("c")], off: ["b"])
+        let model = DeckModel(registry: registry, geometry: notch)
+        #expect(model.pages == [.home, .card("a"), .card("c")])
+        model.step(-1)
+        #expect(model.page == .card("c"))
+        model.step(1)
+        #expect(model.page == .home)
+        model.show(number: 2)
+        #expect(model.page == .card("a"))
+        model.show(number: 7)
+        model.show(.card("b"))
+        #expect(model.page == .card("a"))
+    }
+
+    @Test func aCardTurnedOffLeavesItsPage() async {
+        let registry = await running([StubCard("a"), StubCard("b")])
+        let model = DeckModel(registry: registry, geometry: notch)
+        model.show(.card("b"))
+        registry.turnOff("b")
+        #expect(model.pages == [.card("a")])
+        #expect(model.page == .card("a"))
+        model.step(1)
+        #expect(model.page == .card("a"))
+    }
+
+    @Test func aCardThatNeedsPermissionIsOfferedUntilDecided() async {
+        let registry = await running([StubCard("a"), StubCard("b", widget: .flexible, asks: true)])
+        let model = DeckModel(registry: registry, geometry: notch)
+        #expect(model.pages.contains(.card("b")))
+        #expect(model.widgetCards.map(\.id) == ["b"])
+        registry.turnOff("b")
+        #expect(!model.pages.contains(.card("b")))
+        #expect(model.widgetCards.isEmpty)
+    }
+
+    @Test func homePutsStretchingWidgetsFirst() async {
+        let registry = await running([StubCard("files", widget: .fixed(52)), StubCard("none"),
+                                      StubCard("media", widget: .flexible), StubCard("calendar", widget: .fixed(208))])
+        #expect(DeckModel(registry: registry, geometry: notch).widgetCards.map(\.id) == ["media", "calendar", "files"])
+    }
+
+    @Test func everyOrdinaryPageHasOneHeight() async {
+        let model = DeckModel(registry: await running([StubCard("a", widget: .flexible), StubCard("b")]), geometry: notch)
+        var heights: Set<CGFloat> = [model.pageSize.height]
+        for page in model.pages { model.show(page); heights.insert(model.pageSize.height) }
+        #expect(heights == [216], "or the page pill moves away from the pointer")
+    }
+
+    @Test func liveInfoShapesTheClosedNotch() async {
+        let card = StubCard("a")
+        let model = DeckModel(registry: await running([card]), geometry: notch)
+        #expect(model.look == .idle)
+        card.live = LiveInfo(urgency: 1, label: "x")
+        #expect(model.look == .beside)
+        #expect(model.size(of: .beside).width == 257)
+        card.live = LiveInfo(style: .below, urgency: 1, label: "x")
+        #expect(model.look == .below)
+        #expect(model.size(of: .below).height == 76)
+        model.geometry = .pill
+        #expect(model.size(of: .beside).width == NotchGeometry.pill.width)
+    }
+}
+
+struct DropZoneTests {
+    let zones = [DropZone(id: "keep", title: "", detail: "", icon: "", isMain: true),
+                 DropZone(id: "airdrop", title: "", detail: "", icon: ""), DropZone(id: "zip", title: "", detail: "", icon: "")]
+
+    @Test func zonesFillTheDeck() {
+        let widths = DropZoneLayout.widths(zones)
+        #expect(widths == [304, 140, 140])
+        #expect(DropZoneLayout.widths(Array(zones.dropFirst())) == [298, 298])
+    }
+
+    @Test(arguments: [(0.0, "keep"), (300, "keep"), (400, "airdrop"), (540, "zip"), (640, "zip")])
+    func everyPointHasOneZone(x: Double, id: String) { #expect(DropZoneLayout.zone(at: x, in: zones) == id) }
+
+    @Test func outsideHasNone() {
+        #expect(DropZoneLayout.zone(at: -1, in: zones) == nil)
+        #expect(DropZoneLayout.zone(at: 641, in: zones) == nil)
+        #expect(DropZoneLayout.zone(at: 100, in: []) == nil)
+    }
+}

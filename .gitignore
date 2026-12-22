@@ -1,45 +1,9 @@
-# macOS
 .DS_Store
-*.app/
-*.dmg
-
-# Swift / SwiftPM
 .build/
-.swiftpm/
-Package.resolved
-
-# Xcode
-*.xcodeproj/xcuserdata/
-*.xcworkspace/xcuserdata/
+build/
 DerivedData/
-xcuserdata/
 *.xcuserstate
-
-# Misc
-*.log
-
-# SDD scratch
-.superpowers/
-
-# Next.js
-web/.next/
-web/node_modules/
-web/out/
-
-# video
-video/.next/
-video/node_modules/
-video/out/
-
-# Env files — never commit real secrets
-web/.env
-web/.env.local
-web/.env.*.local
-.env
-.env.local
-.env.*.local
-
-# Private keys & raw scratch
-*.pem
-raw/
-
+xcuserdata/
+.claude/worktrees/
+Resources/
+dist/

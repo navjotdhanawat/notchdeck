@@ -1,0 +1,260 @@
+import Foundation
+import Testing
+@testable import NotchServices
+
+private func message(_ body: [String: Any], agent: String = "claude", header: [String: Any] = [:]) -> AgentMessage? {
+    let base: [String: Any] = ["session_id": "s1", "cwd": "/work/shop"]
+    let head: [String: Any] = ["agent": agent, "pid": 42, "tty": "ttys003", "env": ["__CFBundleIdentifier": "com.apple.Terminal", "TERM_PROGRAM": "x"]]
+    return AgentFormat.message(id: UUID(), header: try! JSONSerialization.data(withJSONObject: head.merging(header) { $1 }),
+                               payload: try! JSONSerialization.data(withJSONObject: base.merging(body) { $1 }))
+}
+private func request(_ tool: String, _ input: [String: Any], agent: String = "claude", suggestions: [[String: Any]] = []) -> AgentRequest? {
+    let found = message(["hook_event_name": "PermissionRequest", "tool_name": tool, "tool_input": input, "permission_suggestions": suggestions], agent: agent)
+    guard case .asks(let request)? = found?.event else { return nil }
+    return request
+}
+private func decision(_ answer: AgentDecision, to request: AgentRequest?) -> [String: Any]? {
+    guard let request, let data = AgentFormat.reply(answer, to: request),
+          let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let output = root["hookSpecificOutput"] as? [String: Any], output["hookEventName"] as? String == "PermissionRequest" else { return nil }
+    return output["decision"] as? [String: Any]
+}
+
+struct AgentFormatTests {
+    @Test func eventsCarryTheSessionAndItsPlace() throws {
+        let found = try #require(message(["hook_event_name": "UserPromptSubmit", "prompt": "Fix the login"]))
+        #expect(found.event == .prompted("Fix the login") && found.session == "s1" && found.folder == "/work/shop" && found.process == 42)
+        #expect(found.place == SessionPlace(bundleID: "com.apple.Terminal", tty: "ttys003", variables: ["TERM_PROGRAM": "x"]))
+        #expect(message(["hook_event_name": "Stop", "last_assistant_message": "Done."])?.event == .finished("Done.", running: []))
+        // As Claude Code 2.1.353 sends it.
+        #expect(message(["hook_event_name": "Stop", "last_assistant_message": "Started.", "session_crons": [["id": "c", "prompt": "x"]], "background_tasks": [
+            ["id": "a", "type": "shell", "status": "running", "description": "Wait a bit", "command": "sleep 12"], ["id": "b", "type": "shell", "status": "completed", "description": "Old"],
+            ["id": "c", "type": "monitor", "status": "running", "description": "", "command": "tail -f\nlog"]]])?.event == .finished("Started.", running: ["Wait a bit", "tail -f log", "a planned wake-up"]))
+        #expect(message(["hook_event_name": "UserPromptSubmit", "prompt": "<task-notification>\n<status>completed</status>\n<summary>Background command \"Wait a bit\" completed</summary>\n</task-notification>"])?.event
+            == .woken("Background command \"Wait a bit\" completed"))
+        #expect(message(["hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": ["file_path": "/work/shop/a/b.swift"], "agent_id": "h"])?.isFromHelper == true)
+    }
+
+    @Test func whatMeansNothingIsIgnored() {
+        #expect(message(["hook_event_name": "PreCompact"]) == nil)
+        #expect(message(["hook_event_name": "Notification", "notification_type": "idle_prompt", "message": "x"]) == nil)
+        #expect(message(["hook_event_name": "Stop"], agent: "other") == nil)
+        #expect(message(["hook_event_name": "Stop", "session_id": ""]) == nil)
+        #expect(AgentFormat.message(id: UUID(), header: Data("{".utf8), payload: Data()) == nil)
+    }
+
+    @Test(arguments: [
+        ("Bash", ["command": "npm test\n--watch"], "Runs npm test --watch"), ("Edit", ["file_path": "/work/shop/src/a.ts"], "Edits src/a.ts"),
+        ("Read", ["file_path": "/etc/hosts"], "Reads /etc/hosts"), ("mcp__github__create_issue", [:], "Uses github: create issue"), ("Odd", [:], "Uses Odd"),
+    ]) func activities(tool: String, input: [String: String], words: String) {
+        #expect(AgentFormat.activity(tool, input, "/work/shop") == words)
+    }
+
+    @Test func aCommandIsDescribedInWordsButAskedAboutExactly() {
+        let input = ["command": "sed -n 1p \(NSHomeDirectory())/a", "description": "Read the first line"]
+        #expect(AgentFormat.activity("Bash", input, "") == "Read the first line")
+        #expect(AgentFormat.activity("Bash", input, "", exact: true) == "Runs sed -n 1p ~/a")
+    }
+
+    @Test(arguments: [
+        ("Fix it", "Fix it"), ("<agent-message from=\"a0\">\nsee <b>brief</b>\n</agent-message>", ""),
+        ("<task-notification>\n<task-id>x</task-id>\n</task-notification>\nGo on", "Go on"),
+        ("[SYSTEM NOTIFICATION - NOT USER INPUT]\nx", ""), ("<agent-message from=\"a", "<agent-message from=\"a"),
+        ("<agent-message from=\"a\">cut off", ""), ("Center the <div> in <my-card> please", "Center the <div> in <my-card> please"), ("a < b and c > d", "a < b and c > d"),
+    ]) func promptsWithoutNotesFromAgents(prompt: String, words: String) { #expect(AgentFormat.typed(prompt) == words) }
+
+    @Test func aCommandIsShownWhole() {
+        let command = (1...80).map { "echo \($0)" }.joined(separator: "\n")
+        guard case .tool(let lines, nil)? = request("Bash", ["command": command])?.content else { return #expect(Bool(false)) }
+        #expect(lines.count == 80 && lines.last?.text == "echo 80")
+    }
+
+    @Test func hiddenCharactersAreWrittenOut() {
+        guard case .tool(let lines, _)? = request("Bash", ["command": "rm a\u{202E}txt\u{1B}[2K"])?.content else { return #expect(Bool(false)) }
+        #expect(lines.map(\.text) == ["rm a⟨U+202E⟩txt⟨U+1B⟩[2K"])
+        #expect(AgentFormat.visible("Grüße 👩‍💻\tok") == "Grüße 👩‍💻\tok")
+    }
+
+    @Test func editsShowBothSides() {
+        guard case .tool(let lines, _)? = request("Edit", ["file_path": "/work/shop/a.txt", "old_string": "one", "new_string": "two\nthree"])?.content else { return #expect(Bool(false)) }
+        #expect(lines == [DetailLine(.plain, "a.txt"), DetailLine(.removed, "one"), DetailLine(.added, "two"), DetailLine(.added, "three")])
+    }
+
+    @Test func allowAndDeny() {
+        let ask = request("Bash", ["command": "ls"])
+        #expect(decision(.allow, to: ask)?.count == 1 && decision(.allow, to: ask)?["behavior"] as? String == "allow")
+        #expect(decision(.deny("No"), to: ask)?["message"] as? String == "No")
+        #expect(AgentFormat.reply(.leave, to: ask!) == nil)
+        #expect(decision(.allowAlways, to: ask) == nil, "nothing was offered, so nothing is remembered")
+    }
+
+    @Test func alwaysSendsBackExactlyWhatWasOffered() throws {
+        let rule: [String: Any] = ["type": "addRules", "behavior": "allow", "destination": "localSettings", "rules": [["toolName": "Bash", "ruleContent": "npm test:*"]]]
+        let ask = request("Bash", ["command": "npm test"], suggestions: [["type": "setMode", "mode": "bypassPermissions", "destination": "session"], rule])
+        guard case .tool(_, let name)? = ask?.content else { return #expect(Bool(false)) }
+        #expect(name == "Bash(npm test:*) in this project")
+        let sent = try #require(decision(.allowAlways, to: ask)?["updatedPermissions"] as? [NSDictionary])
+        #expect(sent == [rule as NSDictionary])
+    }
+
+    @Test func questionsComeBackWithAnswers() throws {
+        let input: [String: Any] = ["questions": [["question": "Tea?", "header": "D", "multiSelect": false, "options": [["label": "Yes", "description": "y"], ["label": "No"]]]]]
+        let ask = request("AskUserQuestion", input)
+        guard case .questions(let questions)? = ask?.content else { return #expect(Bool(false)) }
+        #expect(questions.map(\.text) == ["Tea?"] && questions[0].options.map(\.label) == ["Yes", "No"])
+        let updated = try #require(decision(.answers(["Tea?": "No"]), to: ask)?["updatedInput"] as? [String: Any])
+        #expect(updated["answers"] as? [String: String] == ["Tea?": "No"] && (updated["questions"] as? [Any])?.count == 1)
+    }
+
+    @Test func plansGoBackWithTheirInput() {
+        let ask = request("ExitPlanMode", ["plan": "1. Do it", "planFilePath": "/p.md"])
+        #expect(ask?.content == .plan("1. Do it"))
+        #expect((decision(.allow, to: ask)?["updatedInput"] as? [String: String])?["planFilePath"] == "/p.md")
+    }
+
+    @Test func codexGetsNoExtraFields() {
+        let ask = request("Bash", ["command": "ls"], agent: "codex")
+        #expect(decision(.allow, to: ask)?.keys.sorted() == ["behavior"])
+        #expect(decision(.allowAlways, to: ask) == nil)
+    }
+
+    @Test func theSameCallIsRecognised() {
+        let one = ToolUse(name: "Bash", activity: "", input: "a"), two = ToolUse(name: "Bash", activity: "", input: "b")
+        #expect(one.isSameCall(as: one) && !one.isSameCall(as: two))
+        #expect(ToolUse(name: "AskUserQuestion", activity: "", input: "a").isSameCall(as: ToolUse(name: "AskUserQuestion", activity: "", input: "b")))
+    }
+}
+
+struct SessionOpenerTests {
+    let app = URL(filePath: "/Applications/Some.app")
+    @Test func valuesAreCheckedAndNeverPartOfAScript() {
+        let good = SystemSessionOpener.step(for: SessionPlace(bundleID: "com.googlecode.iterm2", variables: ["ITERM_SESSION_ID": "w0t1p0:AB-12"]), app: app)
+        #expect(good?.arguments.last == "AB-12" && good?.arguments[1].contains("AB-12") == false)
+        #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.googlecode.iterm2", variables: ["ITERM_SESSION_ID": "x\" & quit"]), app: app) == nil)
+        #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.apple.Terminal", tty: "ttys003"), app: app)?.arguments.last == "/dev/ttys003")
+        #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.github.wez.wezterm", variables: ["WEZTERM_PANE": "7"]), app: app)?.arguments == ["cli", "activate-pane", "--pane-id", "7"])
+        #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.mitchellh.ghostty"), app: app) == nil)
+    }
+}
+
+struct AgentHooksTests {
+    let home = FileManager.default.temporaryDirectory.appending(path: "hooks-\(UUID().uuidString)")
+    var settings: URL { home.appending(path: ".claude/settings.json") }
+    var codex: URL { home.appending(path: ".codex/hooks.json") }
+
+    func hooks(_ helper: String = "/Applications/NotchDeck.app/Contents/Helpers/notchdeck-hook", version: [Int]? = [2, 1, 353]) -> SystemAgentHooks {
+        var hooks = SystemAgentHooks(home: home, helper: URL(filePath: helper), backups: home.appending(path: "backups"))
+        hooks.claudeVersion = { version }
+        return hooks
+    }
+    func put(_ text: String, at url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+    let mine = """
+        {
+          "model": "opus",
+          "zeta": 1.50,
+          "hooks": {
+            "Stop": [
+              {
+                "hooks": [
+                  {
+                    "type": "command",
+                    "command": "say \\u0022done\\u0022 \\/ ok"
+                  }
+                ]
+              }
+            ]
+          },
+          "alpha": []
+        }
+
+        """
+
+    @Test func connectingAddsOnlyOurLinesAndDisconnectingBringsTheFileBack() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        try put(mine, at: settings)
+        try FileManager.default.setAttributes([.posixPermissions: 0o640], ofItemAtPath: settings.path)
+        #expect(await hooks().connection(to: .claude) == .notConnected)
+        let change = try await hooks().change(for: .claude, connecting: true)
+        #expect(try String(contentsOf: settings, encoding: .utf8) == mine, "looking changes nothing")
+        // A comma after the last old entry is the only line of theirs that is touched.
+        #expect(change.lines.filter { $0.kind == .removed }.count <= 2)
+        try await hooks().apply(change)
+        #expect(await hooks().connection(to: .claude) == .connected)
+        let text = try String(contentsOf: settings, encoding: .utf8)
+        #expect(text.contains(#"say \u0022done\u0022 \/ ok"#) && text.contains("1.50") && text.contains("Interrupt"))
+        #expect(try FileManager.default.attributesOfItem(atPath: settings.path)[.posixPermissions] as? Int == 0o640)
+        try await hooks().apply(try await hooks().change(for: .claude, connecting: false))
+        #expect(try String(contentsOf: settings, encoding: .utf8) == mine)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: home.appending(path: "backups").path).count == 2)
+    }
+
+    /// Codex 0.147 leaves out every hook marked async, so nothing but the end of a session arrived.
+    @Test func codexGetsNoAsyncHooks() async throws {
+        try put("{}", at: codex)
+        try await hooks().apply(hooks().change(for: .codex, connecting: true))
+        let text = try String(contentsOf: codex, encoding: .utf8)
+        #expect(!text.contains("async") && text.contains("SessionStart") && text.contains("PermissionRequest"))
+    }
+
+    @Test func connectingTwiceChangesNothing() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        try put("{}", at: settings)
+        try await hooks().apply(try await hooks().change(for: .claude, connecting: true))
+        #expect(try await hooks().change(for: .claude, connecting: true).lines.isEmpty)
+        #expect(await hooks("/Applications/Other/notchdeck-hook").connection(to: .claude) == .outdated)
+    }
+
+    @Test func olderClaudeVersionsGetNoEventTheyDoNotKnow() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        try put("{}", at: settings)
+        for version in [[2, 1, 334], nil] {
+            let change = try await hooks(version: version).change(for: .claude, connecting: true)
+            #expect(!change.lines.contains { $0.text.contains("Interrupt") })
+        }
+        try await hooks(version: nil).apply(try await hooks(version: nil).change(for: .claude, connecting: true))
+        #expect(await hooks().connection(to: .claude) == .connected)
+    }
+
+    @Test func hooksOfTheOldNotchDeckAreReplaced() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        try put(#"{"hooks":{"Stop":[{"matcher":"*","hooks":[{"type":"command","command":"\"/x/notch-bridge\" --agent codex Stop"},{"type":"command","command":"mine"}]}],"PreToolUse":[{"matcher":"*","hooks":[{"type":"command","command":"\"/x/notch-bridge\" --agent codex PreToolUse"}]}]}}"#, at: codex)
+        let change = try await hooks().change(for: .codex, connecting: true)
+        #expect(change.removesOldNotchDeck)
+        try await hooks().apply(change)
+        let text = try String(contentsOf: codex, encoding: .utf8)
+        #expect(!text.contains("notch-bridge") && text.contains("\"mine\"") && !text.contains("Interrupt"))
+    }
+
+    @Test func aFileThatChangedOrIsBrokenIsLeftAlone() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        #expect(await hooks().connection(to: .claude) == .notInstalled)
+        try put(mine, at: settings)
+        let change = try await hooks().change(for: .claude, connecting: true)
+        try put(#"{"model": "haiku"}"#, at: settings)
+        await #expect(throws: SystemAgentHooks.Failure.self) { try await hooks().apply(change) }
+        try put("{ // comment\n}", at: settings)
+        guard case .blocked = await hooks().connection(to: .claude) else { return #expect(Bool(false)) }
+        await #expect(throws: (any Error).self) { try await hooks().change(for: .claude, connecting: true) }
+        try put(#"{"disableAllHooks": true}"#, at: settings)
+        guard case .blocked = await hooks().connection(to: .claude) else { return #expect(Bool(false)) }
+    }
+
+    @Test func aLinkedSettingsFileStaysALink() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        let real = home.appending(path: "dotfiles/claude.json")
+        try put("{}", at: real)
+        try FileManager.default.createDirectory(at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: settings, withDestinationURL: real)
+        try await hooks().apply(try await hooks().change(for: .claude, connecting: true))
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: settings.path) == real.path)
+        #expect(try String(contentsOf: real, encoding: .utf8).contains("notchdeck-hook"))
+    }
+
+    @Test(arguments: ["{}", "[]", #"{"a":{"b":[1,-2e3,true,null,"x\"y\\"]},"":""}"#]) func jsonSurvives(_ text: String) throws {
+        let again = try JSONText(Data(try JSONText(Data(text.utf8)).written().utf8))
+        #expect(again == (try JSONText(Data(text.utf8))))
+    }
+}

@@ -53,7 +53,10 @@ struct CardChecks {
         demo.calendars.clear()
         demo.player.isRunning = false
         demo.player.announce(.quit)
-        shop.send("UserPromptSubmit", ["prompt": "Fix the checkout total when a coupon is used"])
+        // The app is too busy to look for a moment. The hook must not leave before its message was read.
+        let early = shop.send("UserPromptSubmit", ["prompt": "Fix the checkout total when a coupon is used"])
+        usleep(700_000)
+        report.check("a hook stays until its message was read", early.isRunning)
         report.check("a working agent shows beside the notch", await until(4) { registry.liveCard?.id == "agents" && deck.model.look == .beside })
         await pause(300)
         await shoot(deck, "closed-agents")

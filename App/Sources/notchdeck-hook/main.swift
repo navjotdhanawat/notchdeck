@@ -59,7 +59,15 @@ let sent = message.withUnsafeBytes { bytes in
     }
     return true
 }
-guard sent, waits else { exit(0) }
+guard sent else { exit(0) }
+if !waits {
+    // The app hangs up once it has read the message. Leaving earlier can lose it, because the system
+    // may report the connection as gone before its content. An app that hangs must not hold up the agent.
+    var limit = timeval(tv_sec: 2, tv_usec: 0), byte: UInt8 = 0
+    setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+    _ = read(socket, &byte, 1)
+    exit(0)
+}
 
 var answer = Data(), buffer = [UInt8](repeating: 0, count: 65536)
 while true {

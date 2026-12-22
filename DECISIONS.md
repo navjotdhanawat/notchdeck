@@ -135,3 +135,7 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     planned wake-ups when a turn ends. While there are any, the agent shows an hourglass and what still
     runs. It tells you when a turn you asked for ends, and when everything has, but not in between.
     A server left running keeps the hourglass, which is true. Codex reports no background work.
+64. **A hook leaves only after the app has read its message.** A hook that ended right after sending
+    could lose its message when the app was busy: macOS reported the connection as gone before its
+    content, and the agent's status stayed wrong. It now waits until the app hangs up. That takes about
+    6 ms per event, and never more than 2 seconds if the app hangs.

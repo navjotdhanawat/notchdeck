@@ -12,7 +12,7 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | **A** | **Source** | | |
 | A1 | Unit tests on this Mac (Xcode 27) | All pass | pass, 132 tests |
 | A2 | Unit tests and public build on GitHub (Xcode 26) | The check is green | pass, after a fix: Xcode 26 needs main-actor isolation written out |
-| A3 | Self-test of the signed release build | No FAIL, exit 0 | pass, 87 checks |
+| A3 | Self-test of the signed release build | No FAIL, exit 0 | pass, 88 checks |
 | A4 | Extensibility | A new card works without touching the shell | pass |
 | **B** | **Long use** | | |
 | B1 | 30 minutes of constant use | No crash, lowest memory grows by less than 5 MB in the second half | todo again: the deck’s glass and layout changed since. Before that pass: 657 rounds, 174.5 to 178.0 MB in the second half, the app’s own data 24.2 to 24.8 MB. A little of it does grow: SwiftUI keeps small observers for every page shown, about 20 kB per opening |
@@ -26,6 +26,7 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | D3 | Codex | Hooks are accepted, events arrive | pass, after a fix: Codex 0.147 skips async hooks, so only the end of a session arrived. Tried with the real Codex in its terminal interface and a stand-in model: all events arrive, a permission is answered by a click on Allow in the deck. Without the app Codex asks by itself |
 | D4 | Connect and disconnect on copies of real settings | Other hooks stay byte for byte, old NotchDeck hooks go | pass, on copies of real files |
 | D5 | Claude Code with a background task | Not called done until the task has ended | pass with a real Claude Code: working, still running, working, done |
+| D6 | A message arrives while the app is busy | It is not lost | pass: 40 of 40, where 0 and 1 of 40 arrived before the fix |
 | **E** | **Getting it** | | |
 | E1 | `release.sh` with a throwaway key | DMG, feed and cask agree in version, size, checksum | pass, in a copy |
 | E2 | `install.sh` from a local server | Installs over an older copy, app is valid | pass: replaced 0.3.1, quit the running copy, and stopped on a pretended macOS 15.6 |

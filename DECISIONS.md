@@ -142,3 +142,20 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
 65. **GPL-3.0 instead of MIT, from the version after 1.0.0.** The app approves commands, so its code stays
     open to read. Under the GPL a changed version that is shared has to be open as well. What was released
     under MIT stays under it. Contributors also allow other licences, so the choice can be made again.
+66. **What is left of a plan comes from the agents, not from a server.** Asking Anthropic or OpenAI would
+    mean reading the owner's login. Claude Code tells its status line, and Codex writes it into the session
+    file its hooks name. The cost: numbers appear only after an agent's first answer.
+67. **A status line that is there is never touched unasked.** Connecting uses the place only when it is
+    free. Adding to one that exists is a separate button, shows the change first, and passes its input on
+    unchanged, also after the app was deleted. Copies connected before this keep working and are not
+    called outdated.
+68. **tmux is asked who shows the pane now.** The environment in a pane names the terminal tmux was
+    started in, which may be closed. If nobody shows the session, the app says so instead of bringing a
+    wrong window forward.
+69. **Ghostty by terminal device, VS Code and Cursor by project.** Ghostty has the device since 1.4. In 1.3
+    the folder decides, only when one terminal is in it. The editors have no way to name a terminal from
+    outside, so their list of open windows is read, and the project around the session is opened again.
+70. **Sounds are offered once, while connecting.** The switch is on but counts only with Connect. They
+    were off and hidden in Settings, so nobody would have found them.
+71. **"Something else" is always the last choice.** Claude Code leaves it out of the options it sends and
+    expects the asker to add it. The text goes back as the answer itself.

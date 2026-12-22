@@ -5,13 +5,24 @@ import AppKit
     func open(_ place: SessionPlace) async -> Bool
 }
 
-/// The exact tab in Terminal, iTerm2, WezTerm and kitty. Any other app just comes forward.
+/// The exact tab in Terminal, iTerm2, Ghostty, WezTerm and kitty, the pane in tmux, and the window of the
+/// project in VS Code and Cursor. Any other app just comes forward.
 public struct SystemSessionOpener: SessionOpening {
     public init() {}
 
     public func open(_ place: SessionPlace) async -> Bool {
+        var place = place
+        switch await Tmux.show(place) {
+        case .notInTmux: break
+        case .nobodyWatches: return false
+        case .shown(let outside): place = outside
+        }
         guard let bundleID = place.bundleID, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return false }
         if let step = Self.step(for: place, app: app) { await Self.run(step) }
+        if let project = await EditorWindows.project(of: place) {
+            // An editor that has it open already shows that window, instead of opening another.
+            return (try? await NSWorkspace.shared.open([project], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())) != nil
+        }
         return (try? await NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())) != nil
     }
 
@@ -22,13 +33,18 @@ public struct SystemSessionOpener: SessionOpening {
         func value(_ name: String, _ allowed: Regex<Substring>) -> String? {
             place.variables[name].flatMap { $0.wholeMatch(of: allowed) == nil ? nil : $0 }
         }
+        let tty = place.tty.flatMap { $0.wholeMatch(of: /ttys[0-9]+/) == nil ? nil : "/dev/" + $0 }
         switch place.bundleID {
         case "com.googlecode.iterm2":
-            guard let session = value("ITERM_SESSION_ID", /[A-Za-z0-9:-]+/)?.split(separator: ":").last else { return nil }
-            return Step(tool: "/usr/bin/osascript", arguments: ["-e", iTermScript, String(session)])
+            let session = value("ITERM_SESSION_ID", /[A-Za-z0-9:-]+/)?.split(separator: ":").last
+            guard session != nil || tty != nil else { return nil }
+            return Step(tool: "/usr/bin/osascript", arguments: ["-e", iTermScript, session.map(String.init) ?? "", tty ?? ""])
         case "com.apple.Terminal":
-            guard let tty = place.tty, tty.wholeMatch(of: /ttys[0-9]+/) != nil else { return nil }
-            return Step(tool: "/usr/bin/osascript", arguments: ["-e", terminalScript, "/dev/" + tty])
+            guard let tty else { return nil }
+            return Step(tool: "/usr/bin/osascript", arguments: ["-e", terminalScript, tty])
+        case "com.mitchellh.ghostty":
+            guard let tty else { return nil }
+            return Step(tool: "/usr/bin/osascript", arguments: ["-e", ghosttyScript, tty, place.folder])
         case "com.github.wez.wezterm":
             guard let pane = value("WEZTERM_PANE", /[0-9]+/) else { return nil }
             return Step(tool: app.path + "/Contents/MacOS/wezterm", arguments: ["cli", "activate-pane", "--pane-id", pane])
@@ -46,7 +62,7 @@ public struct SystemSessionOpener: SessionOpening {
             repeat with w in windows
               repeat with t in tabs of w
                 repeat with s in sessions of t
-                  if (unique id of s) is (item 1 of argv) then
+                  if (unique id of s) is (item 1 of argv) or (tty of s) is (item 2 of argv) then
                     select w
                     select t
                     select s
@@ -70,6 +86,26 @@ public struct SystemSessionOpener: SessionOpening {
                 end if
               end repeat
             end repeat
+          end tell
+        end run
+        """
+
+    /// Ghostty names the terminal device since 1.4. In 1.3 a folder that only one terminal is in has to do,
+    /// and before 1.3 it cannot be asked at all.
+    private nonisolated static let ghosttyScript = """
+        on run argv
+          tell application "Ghostty"
+            try
+              repeat with t in terminals
+                if (tty of t) is (item 1 of argv) then
+                  focus t
+                  return
+                end if
+              end repeat
+            on error
+              set found to every terminal whose working directory is (item 2 of argv)
+              if (count of found) is 1 then focus (item 1 of found)
+            end try
           end tell
         end run
         """

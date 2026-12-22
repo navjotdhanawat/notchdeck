@@ -12,10 +12,13 @@ public nonisolated struct SessionPlace: Equatable, Sendable {
     public var tty: String?
     /// What each terminal calls its own panes: a few known variables, never the whole environment.
     public var variables: [String: String]
-    public init(bundleID: String? = nil, tty: String? = nil, variables: [String: String] = [:]) {
+    /// Where the agent works, for apps that know their windows by folder.
+    public var folder: String
+    public init(bundleID: String? = nil, tty: String? = nil, variables: [String: String] = [:], folder: String = "") {
         self.bundleID = bundleID
         self.tty = tty
         self.variables = variables
+        self.folder = folder
     }
 }
 
@@ -133,7 +136,7 @@ nonisolated enum AgentFormat {
         return AgentMessage(agent: agent, session: session, folder: folder, isFromHelper: body["agent_id"] is String, event: event,
                             process: (head["pid"] as? Int).flatMap(pid_t.init(exactly:)),
                             place: SessionPlace(bundleID: variables.removeValue(forKey: "__CFBundleIdentifier"),
-                                                tty: head["tty"] as? String, variables: variables))
+                                                tty: head["tty"] as? String, variables: variables, folder: folder))
     }
 
     private static func event(_ name: String, id: UUID, agent: AgentKind, body: [String: Any], folder: String) -> AgentMessage.Event? {

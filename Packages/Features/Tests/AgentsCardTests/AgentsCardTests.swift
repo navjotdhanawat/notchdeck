@@ -13,7 +13,9 @@ final class FakeLink: AgentLink {
 }
 struct FakeHooks: AgentConnecting {
     func connection(to agent: AgentKind) async -> AgentConnection { .notConnected }
-    func change(for agent: AgentKind, connecting: Bool) async throws -> HookChange { throw CocoaError(.fileNoSuchFile) }
+    func change(for agent: AgentKind, connecting: Bool, limits: Bool?) async throws -> HookChange {
+        HookChange(agent: agent, file: URL(filePath: "/x"), isConnecting: connecting, removesOldNotchDeck: false, lines: [], before: nil, after: Data())
+    }
     func apply(_ change: HookChange) async throws {}
 }
 final class FakeOpener: SessionOpening {
@@ -219,5 +221,60 @@ struct AgentBoardTests {
         try await card.start()
         #expect(card.playsSound)
         try? FileManager.default.removeItem(at: folder)
+    }
+
+    @Test func anAnswerInOwnWords() async throws {
+        let card = try await card()
+        let request = ask(.questions([question("A?"), question("B?", several: true)]))
+        send(message(.asks(request)))
+        card.write(in: request.id)
+        #expect(!card.isWritingFeedback, "too soon to be meant for this one")
+        clock.now += 1
+        card.write(in: request.id)
+        card.feedback = "  "
+        card.sendWritten(request.id)
+        #expect(card.questionIndex == 0 && !card.isAnswered, "nothing written is no answer")
+        card.write(in: request.id)
+        card.feedback = " Neither, use blue "
+        card.sendWritten(request.id)
+        #expect(card.questionIndex == 1 && link.answers.isEmpty)
+        clock.now += 1
+        card.pick(0, in: request.id)
+        card.write(in: request.id)
+        card.feedback = "Three"
+        card.sendWritten(request.id)
+        #expect(link.answers.isEmpty && card.isAnswered, "with several allowed there may be more to come")
+        card.nextQuestion(request.id)
+        #expect(link.answers == [.answers(["A?": "Neither, use blue", "B?": "One, Three"])])
+        #expect(card.written.isEmpty)
+    }
+
+    @Test(arguments: [true, false]) func connectingOffersSoundOnce(_ wanted: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let card = try await card()
+        #expect(!card.hasChosenSound && !card.playsSound)
+        card.review(.claude, connecting: true)
+        try await Task.sleep(for: .milliseconds(50))
+        card.wantsSound = wanted
+        #expect(!card.playsSound, "nothing changes before Connect")
+        card.applyChange(offeringSound: true)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(card.playsSound == wanted && card.hasChosenSound)
+        card.setSound(!wanted)
+        card.review(.codex, connecting: true)
+        try await Task.sleep(for: .milliseconds(50))
+        card.applyChange(offeringSound: true)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(card.playsSound == !wanted, "a choice that was made is kept")
+    }
+
+    @Test func limitsAreKeptPerAgentAndGoWithTheCard() async throws {
+        let card = try await card()
+        link.receive?(.limits(.claude, [AgentLimit(minutes: 300, used: 20, resets: nil)]))
+        link.receive?(.limits(.codex, [AgentLimit(minutes: 10_080, used: 90, resets: nil)]))
+        #expect(card.limits[.claude]?.first?.left == 80 && card.limits[.codex]?.first?.isLow == true)
+        #expect(card.limits[.codex]?.first?.window == "week" && card.board.sessions.isEmpty)
+        card.stop()
+        #expect(card.limits.isEmpty)
     }
 }

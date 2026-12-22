@@ -191,7 +191,7 @@ final class DemoAgentHooks: AgentConnecting {
     var settings: URL { home.appending(path: ".claude/settings.json") }
     func cleanUp() { try? FileManager.default.removeItem(at: home) }
     func connection(to agent: AgentKind) async -> AgentConnection { await real.connection(to: agent) }
-    func change(for agent: AgentKind, connecting: Bool) async throws -> HookChange { try await real.change(for: agent, connecting: connecting) }
+    func change(for agent: AgentKind, connecting: Bool, limits: Bool?) async throws -> HookChange { try await real.change(for: agent, connecting: connecting, limits: limits) }
     func apply(_ change: HookChange) async throws { try await real.apply(change) }
 }
 
@@ -210,6 +210,11 @@ struct DemoAgent {
     func send(_ event: String, _ more: [String: Any] = [:], agent: String = "claude", waits: Bool = false) -> DemoHook {
         let body: [String: Any] = ["session_id": session, "cwd": folder, "hook_event_name": event]
         return DemoHook(try! JSONSerialization.data(withJSONObject: body.merging(more) { $1 }), arguments: [agent] + (waits ? ["ask"] : []), socket: socket)
+    }
+    /// As Claude Code's status line.
+    @discardableResult
+    func status(_ body: [String: Any], pass: Bool = false) -> DemoHook {
+        DemoHook(try! JSONSerialization.data(withJSONObject: body), arguments: ["claude", "limits"] + (pass ? ["pass"] : []), socket: socket)
     }
     func ask(_ tool: String, _ input: [String: Any], suggestions: [[String: Any]] = []) -> DemoHook {
         send("PermissionRequest", ["tool_name": tool, "tool_input": input, "permission_suggestions": suggestions], waits: true)

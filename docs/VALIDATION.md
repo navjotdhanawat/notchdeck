@@ -39,6 +39,20 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | F3 | Links, redirects and headers | Each leads where it says, the page works under its own security policy | pass, on a local server with the headers and redirects of vercel.json |
 | F4 | Claims | Each sentence is true for the app | pass |
 
+## 1.1
+
+| Check | Result |
+| --- | --- |
+| Unit tests | pass, 146 tests |
+| Self-test of the release build | pass, 92 checks, on an idle Mac. Two runs while somebody used the Mac failed on 2 and 3 other checks, one because another app took the keyboard. Leave the Mac alone while it runs |
+| Limits from a real Claude Code | pass: both windows arrive, and nothing else from the status line's input |
+| A typed answer to a real Claude Code | pass: Claude repeated it word for word |
+| Jump in Ghostty 1.4.0 | pass: five terminals in two windows, with tabs and a split, all in one folder. The device decides |
+| Jump in tmux 3.8a, shown in Ghostty | pass: each pane of two sessions, with one and two clients. Says so when nobody shows the session |
+| Jump in VS Code 1.151.1 | pass, after a fix: two folders and a workspace, 12 of 12. Before it, a project opened through a link was not found |
+| Jumps in Cursor, WezTerm, kitty, and Ghostty 1.3 | todo, not installed here |
+| Limits from Codex with a subscription | todo |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

@@ -32,17 +32,26 @@ public final class AgentsCard: NotchCard {
     /// The row under the notch for something that just happened.
     private(set) var flash: Flash?
     private(set) var connections: [AgentKind: AgentConnection] = [:]
+    /// What each agent said last about its subscription.
+    private(set) var limits: [AgentKind: [AgentLimit]] = [:]
     /// A change to an agent's settings that waits for the owner's yes.
     private(set) var change: HookChange?
     private(set) var isApplying = false
     private(set) var problem: String?
     private(set) var hint: String?
     private(set) var playsSound = false
+    /// Whether the owner has said yes or no to sounds. Until then, connecting an agent offers them.
+    private(set) var hasChosenSound = false
+    /// The switch shown while connecting. It counts only once the owner presses Connect.
+    var wantsSound = true
     /// Options picked so far, by question.
     private(set) var picks: [Int: Set<Int>] = [:]
     private(set) var questionIndex = 0
+    /// What the owner writes: how a plan should change, or an answer that is not among the options.
     var feedback = ""
     var isWritingFeedback = false
+    /// Written answers, by question.
+    private(set) var written: [Int: String] = [:]
 
     private nonisolated struct Saved: Codable, Sendable { var playsSound: Bool }
     private let store: VersionedStore<Saved>
@@ -77,6 +86,7 @@ public final class AgentsCard: NotchCard {
         let saved = try await Task.detached { try store.load() }.value
         try Task.checkCancellation()
         playsSound = saved.value?.playsSound ?? false
+        hasChosenSound = saved.value != nil
         isRunning = true
         try await link.start { [weak self] in self?.receive($0) }
         await check()
@@ -90,6 +100,7 @@ public final class AgentsCard: NotchCard {
         board = AgentBoard()
         flash = nil
         connections = [:]
+        limits = [:]
         change = nil
         isApplying = false
         resetAnswer()
@@ -119,6 +130,7 @@ public final class AgentsCard: NotchCard {
             if let news = board.apply(message, at: now()) { tell(news, isFromHelper: message.isFromHelper) }
         case .withdrawn(let request): board.settle(request: request, at: now())
         case .processEnded(let process): board.forget(process)
+        case .limits(let agent, let all): if limits[agent] != all { limits[agent] = all }
         }
         if current?.id != before { resetAnswer() }
     }
@@ -157,6 +169,7 @@ public final class AgentsCard: NotchCard {
 
     private func resetAnswer() {
         picks = [:]
+        written = [:]
         questionIndex = 0
         feedback = ""
         isWritingFeedback = false
@@ -181,13 +194,36 @@ public final class AgentsCard: NotchCard {
             picks[questionIndex, default: []].formSymmetricDifference([option])
         } else {
             picks[questionIndex] = [option]
+            written[questionIndex] = nil
             nextQuestion(id)
         }
     }
 
+    /// Opens the field for an answer of one's own.
+    func write(in id: AgentRequest.ID) {
+        guard let current, current.id == id, now().timeIntervalSince(shownSince) >= 0.4 else { return }
+        feedback = written[questionIndex] ?? ""
+        isWritingFeedback = true
+    }
+
+    /// An answer in the owner's words. With several allowed it joins what is picked, otherwise it is the answer.
+    func sendWritten(_ id: AgentRequest.ID) {
+        guard let current, current.id == id, case .questions(let questions) = current.request.content else { return }
+        let text = feedback.trimmingCharacters(in: .whitespacesAndNewlines)
+        isWritingFeedback = false
+        feedback = ""
+        written[questionIndex] = text.isEmpty ? nil : text
+        guard !text.isEmpty, !questions[questionIndex].allowsSeveral else { return }
+        picks[questionIndex] = nil
+        nextQuestion(id)
+    }
+
+    /// Whether the question on the page has an answer.
+    var isAnswered: Bool { picks[questionIndex]?.isEmpty == false || written[questionIndex] != nil }
+
     /// The next question, or all answers once there is none left.
     func nextQuestion(_ id: AgentRequest.ID) {
-        guard let current, current.id == id, case .questions(let questions) = current.request.content, picks[questionIndex]?.isEmpty == false else { return }
+        guard let current, current.id == id, case .questions(let questions) = current.request.content, isAnswered else { return }
         if questionIndex + 1 < questions.count {
             questionIndex += 1
             shownSince = now()
@@ -195,7 +231,8 @@ public final class AgentsCard: NotchCard {
         }
         var answers: [String: String] = [:]
         for (index, question) in questions.enumerated() {
-            answers[question.text] = (picks[index] ?? []).sorted().map { question.options[$0].label }.joined(separator: ", ")
+            let picked = (picks[index] ?? []).sorted().map { question.options[$0].label }
+            answers[question.text] = (picked + [written[index]].compactMap(\.self)).joined(separator: ", ")
         }
         answer(id, .answers(answers))
     }
@@ -214,7 +251,7 @@ public final class AgentsCard: NotchCard {
 
     // MARK: Connecting
 
-    var isAnyConnected: Bool { connections.values.contains { $0 == .connected || $0 == .outdated } }
+    var isAnyConnected: Bool { connections.values.contains { [.connected, .connectedWithoutLimits, .outdated].contains($0) } }
 
     private func check() async {
         for agent in AgentKind.allCases {
@@ -225,16 +262,17 @@ public final class AgentsCard: NotchCard {
     }
 
     /// Works out the change and shows it. Nothing is written yet.
-    func review(_ agent: AgentKind, connecting: Bool) {
+    func review(_ agent: AgentKind, connecting: Bool, limits: Bool? = nil) {
         problem = nil
         Task { [weak self, hooks] in
-            do { self?.change = try await hooks.change(for: agent, connecting: connecting) } catch { self?.problem = error.localizedDescription }
+            do { self?.change = try await hooks.change(for: agent, connecting: connecting, limits: limits) } catch { self?.problem = error.localizedDescription }
         }
     }
 
     func cancelChange() { change = nil; problem = nil }
 
-    func applyChange() {
+    /// - Parameter offeringSound: the switch for sounds was shown with the change.
+    func applyChange(offeringSound: Bool = false) {
         guard let change, !isApplying else { return }
         isApplying = true
         problem = nil
@@ -242,6 +280,7 @@ public final class AgentsCard: NotchCard {
             do {
                 try await hooks.apply(change)
                 self?.change = nil
+                if offeringSound, let self, !self.hasChosenSound { self.setSound(self.wantsSound) }
                 if change.agent == .codex, change.isConnecting { self?.hint = "In Codex, open /hooks once and trust the new hooks." }
             } catch { self?.problem = error.localizedDescription }
             self?.isApplying = false
@@ -251,6 +290,7 @@ public final class AgentsCard: NotchCard {
 
     func setSound(_ on: Bool) {
         playsSound = on
+        hasChosenSound = true
         do { try store.save(Saved(playsSound: on)) } catch { problem = "Unable to save the setting" }
     }
 

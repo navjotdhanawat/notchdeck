@@ -109,6 +109,19 @@ struct CardChecks {
         input.press(.digit(2))
         report.check("a number answers a question", await until(4) { !question.isRunning } && question.output.contains("As store credit"))
 
+        let own = shop.ask("AskUserQuestion", ["questions": [["question": "Which color should the button have?", "header": "Color", "multiSelect": false, "options": [
+            ["label": "Green", "description": "Like the other buttons"], ["label": "Black", "description": "Stands out more"]]]]])
+        _ = await until(4) { deck.model.pageCard?.badge == 1 }
+        await pause(600)
+        input.press(.digit(3))
+        await pause(300)
+        input.type("amber 12")
+        await pause(200)
+        await shoot(deck, "agents-own-answer")
+        report.check("digits typed into an answer choose nothing", own.isRunning)
+        input.press(.enter)
+        report.check("an answer in own words goes back", await until(4) { !own.isRunning } && own.output.contains(#":"amber 12""#))
+
         let plan = shop.ask("ExitPlanMode", ["plan": "## Coupons\n1. Take the discount off in `cart.ts`\n2. Never go below zero\n3. Test one, two and expired coupons\n4. Show the discount as its own line"])
         _ = await until(4) { deck.model.pageCard?.badge == 1 }
         await pause(600)
@@ -132,6 +145,12 @@ struct CardChecks {
         report.check("so does one whose hook was ended", await until(4) { deck.model.pageCard?.badge == 0 })
         site.send("Stop", ["last_assistant_message": "The pricing page is ready."], agent: "codex")
         shop.send("PreToolUse", ["tool_name": "Bash", "tool_input": ["command": "npm test"]])
+        let soon = Date.now.timeIntervalSince1970 + 9000
+        let used: [String: Any] = ["rate_limits": ["five_hour": ["used_percentage": 38, "resets_at": soon], "seven_day": ["used_percentage": 91.2, "resets_at": soon + 90_000]], "cwd": "/secret"]
+        let line = shop.status(used, pass: true)
+        report.check("a status line that was there gets its input unchanged", await until(4) { !line.isRunning } && line.output.contains("/secret"))
+        let quiet = shop.status(used)
+        report.check("and ours alone prints nothing", await until(4) { !quiet.isRunning } && quiet.output.isEmpty && quiet.status == 0)
         await pause(700)
         await shoot(deck, "agents")
         input.click(at: 200, fromTop: 60)

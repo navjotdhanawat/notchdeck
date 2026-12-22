@@ -101,6 +101,13 @@ struct PageTests {
         #expect(DeckModel(registry: registry, geometry: notch).widgetCards.map(\.id) == ["media", "calendar", "files"])
     }
 
+    @Test func everyOrdinaryPageHasOneHeight() async {
+        let model = DeckModel(registry: await running([StubCard("a", widget: .flexible), StubCard("b")]), geometry: notch)
+        var heights: Set<CGFloat> = [model.pageSize.height]
+        for page in model.pages { model.show(page); heights.insert(model.pageSize.height) }
+        #expect(heights == [216], "or the page pill moves away from the pointer")
+    }
+
     @Test func liveInfoShapesTheClosedNotch() async {
         let card = StubCard("a")
         let model = DeckModel(registry: await running([card]), geometry: notch)

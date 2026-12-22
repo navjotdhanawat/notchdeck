@@ -13,7 +13,7 @@ public final class ClipboardCard: NotchCard {
     public let accent = Accent.teal.color
     public let requiredPermissions: [any Permission]
     public let shortcut: CardShortcut? = CardShortcut(keyCode: 9, label: "⌃⌥V")
-    public var pageSize: CGSize { CGSize(width: 640, height: history.clips.isEmpty ? 136 : 232) }
+    public var pageSize: CGSize { CGSize(width: 640, height: history.clips.isEmpty ? 136 : 216) }
 
     private(set) var history = ClipHistory()
     private(set) var excluded = ClipFilter.defaultExcluded

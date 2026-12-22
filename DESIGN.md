@@ -26,7 +26,8 @@ pages: Home first, then one page per card. Home shows several cards at once as w
   calendar colors.
 - Each card keeps its accent for small marks: Files amber, Clipboard teal, Media coral,
   Calendar blue, Levels lilac, Agents green, Hello stone.
-- Glass is never lighter than 80% black where text can sit. Only the last 16 pt goes clearer.
+- Glass is never lighter than 92% black where text can sit, 72% at the very edge, and it blurs. A white
+  web page behind the deck must not be readable through it.
   A unit test checks 4.5:1 with a white wallpaper behind it.
 - Reduce Transparency makes the deck solid black.
 - Status always has an icon or a word as well as a color.
@@ -46,8 +47,10 @@ Radii: deck 32, tile 14, row 8. Buttons and pills are fully round.
 
 - Closed: the notch. Live info adds a 36 pt wing on each side: a small picture left, a waveform
   or a short time right. Never a sentence.
-- Open: 640 pt wide, 420 for Media. The height fits the page, up to 280 pt,
-  and 136 when there is only a message.
+- Open: 640 pt wide, 420 for Media. Every page is 216 pt high, so the page pill stays under the pointer.
+  Only something that needs an answer is higher, up to 280 pt.
+- One or two agents get tall tiles with more of the task. From three on they are low rows.
+- Home widgets without content share one layout, so icons, titles and buttons line up.
 - The strip beside the notch holds the page's round buttons, left and right. The camera area
   stays empty.
 - The page pill floats 8 pt below the deck. The Files icon shows its count.
@@ -90,6 +93,21 @@ It stops when paused and with Reduce Motion.
 
 Keys reach the deck only while it has the keyboard: after a click in it, or when opened by a
 shortcut. A deck opened by hover leaves the keyboard with the app you are typing in.
+
+The pointer counts as on the deck over the deck and the page pill, not over the empty part of the window.
+
+## Feel and sound
+
+| What happens | Trackpad | Sound |
+| --- | --- | --- |
+| The deck opens by hover or swipe, a swipe turns the page | Light tick | None |
+| A dragged file reaches another target | Light tick | None |
+| Files are dropped, a slider reaches an end | Stronger tick | None |
+| An agent needs you, or stopped with an error | None | Ping, if sounds are on |
+| An agent finished | None | Glass, if sounds are on |
+
+Ticks answer a finger that is moving. Clicks and keys have their own feel, so they get none. Ticks are on
+and sounds are off until changed in Settings.
 
 ## File drag
 

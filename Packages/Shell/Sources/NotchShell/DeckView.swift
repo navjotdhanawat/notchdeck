@@ -37,6 +37,7 @@ public struct DeckView: View {
         .padding(.top, model.geometry.hasNotch ? 0 : DeckLayout.pillInset)
         .environment(\.colorScheme, .dark)
         .environment(\.closeDeck, model.close)
+        .environment(\.haptics, model.haptics)
     }
 
     private struct FadeKey: Hashable {

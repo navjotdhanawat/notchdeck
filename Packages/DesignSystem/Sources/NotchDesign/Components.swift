@@ -23,7 +23,7 @@ public struct DeckSurface<Outline: Shape>: View {
     public var body: some View {
         if glass && !reduceTransparency {
             ZStack {
-                Color.clear.glassEffect(.clear, in: outline)
+                Color.clear.glassEffect(.regular, in: outline)
                 outline.fill(LinearGradient(stops: [
                     .init(color: .black, location: 0),
                     .init(color: .black, location: 0.45),
@@ -48,7 +48,7 @@ public struct GlassPill: View {
 
     public var body: some View {
         ZStack {
-            if !reduceTransparency { Color.clear.glassEffect(.clear, in: Capsule()) }
+            if !reduceTransparency { Color.clear.glassEffect(.regular, in: Capsule()) }
             Capsule().fill(.black.opacity(reduceTransparency ? 1 : Palette.glassFloor))
             Capsule().strokeBorder(Palette.ink.color.opacity(0.18))
         }

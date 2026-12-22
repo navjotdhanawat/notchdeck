@@ -36,7 +36,8 @@ public nonisolated struct NotchGeometry: Equatable, Sendable {
 nonisolated enum DeckLayout {
     static let width: CGFloat = 640
     static let maxHeight: CGFloat = 280
-    static let homeHeight: CGFloat = 192
+    /// Every ordinary page, so the page pill stays under the pointer.
+    static let pageHeight: CGFloat = 216
     static let messageHeight: CGFloat = 136
     static let dropHeight: CGFloat = 200
     static let pillGap: CGFloat = 8

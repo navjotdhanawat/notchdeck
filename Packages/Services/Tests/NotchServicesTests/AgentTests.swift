@@ -44,6 +44,19 @@ struct AgentFormatTests {
         #expect(AgentFormat.activity(tool, input, "/work/shop") == words)
     }
 
+    @Test func aCommandIsDescribedInWordsButAskedAboutExactly() {
+        let input = ["command": "sed -n 1p \(NSHomeDirectory())/a", "description": "Read the first line"]
+        #expect(AgentFormat.activity("Bash", input, "") == "Read the first line")
+        #expect(AgentFormat.activity("Bash", input, "", exact: true) == "Runs sed -n 1p ~/a")
+    }
+
+    @Test(arguments: [
+        ("Fix it", "Fix it"), ("<agent-message from=\"a0\">\nsee <b>brief</b>\n</agent-message>", ""),
+        ("<task-notification>\n<task-id>x</task-id>\n</task-notification>\nGo on", "Go on"),
+        ("[SYSTEM NOTIFICATION - NOT USER INPUT]\nx", ""), ("<agent-message from=\"a", "<agent-message from=\"a"),
+        ("<agent-message from=\"a\">cut off", ""), ("Center the <div> in <my-card> please", "Center the <div> in <my-card> please"), ("a < b and c > d", "a < b and c > d"),
+    ]) func promptsWithoutNotesFromAgents(prompt: String, words: String) { #expect(AgentFormat.typed(prompt) == words) }
+
     @Test func aCommandIsShownWhole() {
         let command = (1...80).map { "echo \($0)" }.joined(separator: "\n")
         guard case .tool(let lines, nil)? = request("Bash", ["command": command])?.content else { return #expect(Bool(false)) }

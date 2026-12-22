@@ -224,12 +224,7 @@ struct CalendarWidget: View {
             let tomorrow = card.calendar.date(byAdding: .day, value: 1, to: now).map { card.agenda.day($0, at: now, card.calendar) } ?? []
             VStack(alignment: .leading, spacing: Space.xs) {
                 if today.isEmpty, tomorrow.isEmpty {
-                    VStack(spacing: Space.sm) {
-                        Image(systemName: "sun.horizon.fill").font(.system(size: 20)).foregroundStyle(card.accent).accessibilityHidden(true)
-                        Text("All clear").font(.deckTitle).foregroundStyle(Palette.ink.color)
-                        Text("Nothing today or tomorrow").font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
-                    }
-                    .frame(maxWidth: .infinity)
+                    WidgetMessage(icon: "sun.horizon.fill", title: "All clear", accent: card.accent) { Text("Nothing today or tomorrow") }
                 } else if today.isEmpty {
                     Text("Tomorrow").font(.deckCaptionStrong).foregroundStyle(Palette.inkSoft.color).padding(.leading, Space.xs)
                     ForEach(tomorrow.prefix(2)) { EventRow(card: card, event: $0) }

@@ -73,7 +73,8 @@ nonisolated struct AgentBoard: Equatable, Sendable {
         case .started: break
         case .prompted(let prompt):
             settle(id)
-            session.task = Self.line(prompt)
+            // A note between agents goes on with what the owner asked for.
+            if !prompt.isEmpty { session.task = Self.line(prompt) }
             session.note = ""
             session.state = .working
             session.since = now

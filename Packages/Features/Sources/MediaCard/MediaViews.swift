@@ -28,12 +28,9 @@ struct MediaView: View {
         if large {
             CardStateView(message, accent: card.accent, perform: perform)
         } else {
-            VStack(spacing: Space.sm) {
-                Image(systemName: message.icon).font(.system(size: 20)).foregroundStyle(card.accent).accessibilityHidden(true)
-                Text(message.title).font(.deckTitle).foregroundStyle(Palette.ink.color)
+            WidgetMessage(icon: message.icon, title: message.title, accent: card.accent) {
                 if let action = message.action { Button(action, action: perform).buttonStyle(PillButtonStyle(prominent: false)) }
             }
-            .frame(maxWidth: .infinity)
         }
     }
 }

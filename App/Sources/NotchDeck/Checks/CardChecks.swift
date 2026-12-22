@@ -14,7 +14,7 @@ struct CardChecks {
         defer { demo.cleanUp() }
         let registry = CardRegistry(cards: CardCatalog.cards(storage: demo.storage, services: demo.services), storedIn: demo.storage)
         registry.startCards()
-        let shell = DeckShell(registry: registry, watchesClicks: false)
+        let shell = DeckShell(registry: registry, followsPointer: false)
         shell.start()
         defer { registry.stopCards(); shell.stop() }
         guard let deck = shell.decks.first(where: { $0.model.geometry.hasNotch }) ?? shell.decks.first else { return }
@@ -57,7 +57,21 @@ struct CardChecks {
         report.check("a working agent shows beside the notch", await until(4) { registry.liveCard?.id == "agents" && deck.model.look == .beside })
         await pause(300)
         await shoot(deck, "closed-agents")
+        shop.send("UserPromptSubmit", ["prompt": "<agent-message from=\"a0d0\">\nLook at the brief\n</agent-message>"])
+        await pause(300)
+        shop.send("PreToolUse", ["tool_name": "Bash", "tool_input": ["command": "B=/Users/sam/Code; sed -n 28,112p $B/BRIEF.md", "description": "Read the middle of the brief"]])
+        deck.open(.home)
+        await pause(600)
+        await shoot(deck, "home-one-agent", over: true)
+        let low = deck.model.look
+        deck.model.show(.card("agents"))
+        await pause(500)
+        await shoot(deck, "agents-one", over: true)
+        report.check("the page pill stays where it is", deck.model.look == low)
         site.send("UserPromptSubmit", ["prompt": "Add a pricing page"], agent: "codex")
+        await pause(400)
+        await shoot(deck, "agents-two")
+        deck.close("test")
         site.send("PreToolUse", ["tool_name": "Bash", "tool_input": ["command": "npm run build"]], agent: "codex")
         shop.send("PreToolUse", ["tool_name": "Edit", "tool_input": ["file_path": "/Users/sam/Code/shop/src/cart.ts"]])
 
@@ -271,7 +285,7 @@ struct CardChecks {
         deck.open(.card("levels"))
         await pause(500)
         await shoot(deck, "levels")
-        DeckInput(deck: deck).click(at: 320, fromTop: 76)
+        DeckInput(deck: deck).click(at: 320, fromTop: 108)
         report.check("clicking the slider sets the volume", await until { abs((demo.volume.volume?.level ?? 0) - 0.6) > 0.02 })
         deck.close("test")
     }
@@ -319,9 +333,9 @@ struct CardChecks {
         deck.close("test")
     }
 
-    private func shoot(_ deck: DeckController, _ name: String) async {
+    private func shoot(_ deck: DeckController, _ name: String, over page: Bool = false) async {
         guard let file = shots?.appending(path: name + ".png") else { return }
         // CLEAR_SHOTS leaves out the wallpaper, for the website.
-        if ProcessInfo.processInfo.environment["CLEAR_SHOTS"] == nil { await Capture.glass(deck.panel, to: file) } else { Capture.save(deck.panel, to: file) }
+        if ProcessInfo.processInfo.environment["CLEAR_SHOTS"] == nil { await Capture.glass(deck.panel, over: page, to: file) } else { Capture.save(deck.panel, to: file) }
     }
 }

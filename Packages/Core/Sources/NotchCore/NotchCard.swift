@@ -89,6 +89,7 @@ public nonisolated struct CardShortcut: Equatable, Sendable {
 
     @ViewBuilder func expanded(_ placement: CardPlacement) -> Expanded
 
+    /// Up to 640 by 280. Pages lower than 216 are made that high, so the page pill does not move.
     var pageSize: CGSize { get }
     /// `nil` keeps the card off Home.
     var widgetWidth: WidgetWidth? { get }

@@ -14,7 +14,7 @@ struct AgentCheck {
         defer { demo.cleanUp() }
         let registry = CardRegistry(cards: CardCatalog.cards(storage: folder, services: demo.services), storedIn: demo.storage)
         registry.startCards()
-        let shell = DeckShell(registry: registry, watchesClicks: false)
+        let shell = DeckShell(registry: registry, followsPointer: false)
         shell.start()
         defer { registry.stopCards(); shell.stop() }
         guard let deck = shell.decks.first, await until(5, { registry.phase(of: "agents") == .running }) else { print("FAIL the card does not run"); return false }

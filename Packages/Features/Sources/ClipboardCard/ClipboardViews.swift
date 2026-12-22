@@ -46,7 +46,7 @@ private struct ClipTile: View {
                 .lineLimit(1)
                 .frame(height: 28)
             }
-            .frame(height: 168)
+            .frame(height: 152)
             .well(strong: hovering)
             .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
             .contentShape(.rect)

@@ -48,7 +48,7 @@ public final class AgentsCard: NotchCard {
     private let link: any AgentLink
     private let hooks: any AgentConnecting
     private let opener: any SessionOpening
-    private let playSound: () -> Void
+    private let playSound: (Bool) -> Void
     private let now: () -> Date
     private let showFor: Duration
     @ObservationIgnored private var flashing: Task<Void, Never>?
@@ -58,7 +58,7 @@ public final class AgentsCard: NotchCard {
     @ObservationIgnored private var isRunning = false
 
     public init(storage: URL, link: any AgentLink, hooks: any AgentConnecting, opener: any SessionOpening,
-                playSound: @escaping () -> Void = { NSSound(named: "Glass")?.play() },
+                playSound: @escaping (_ needsYou: Bool) -> Void = { NSSound(named: $0 ? "Ping" : "Glass")?.play() },
                 now: @escaping () -> Date = { .now }, showFor: Duration = .seconds(5)) {
         store = VersionedStore(name: "agents", in: storage, version: 1)
         self.link = link
@@ -124,6 +124,7 @@ public final class AgentsCard: NotchCard {
 
     private func tell(_ news: AgentBoard.News, isFromHelper: Bool) {
         let flash: Flash
+        var needsYou = true
         switch news {
         case .asks(let request):
             guard let pending = board.pending.last(where: { $0.id == request.id }) else { return }
@@ -134,10 +135,10 @@ public final class AgentsCard: NotchCard {
             }
             flash = Flash(icon: "hand.raised.fill", name: name(of: pending), text: text)
         case .needsInput(let session): flash = Flash(icon: "hand.raised.fill", name: session.name, text: session.note.isEmpty ? "Needs you" : session.note)
-        case .finished(let session): flash = Flash(icon: "checkmark.circle.fill", name: session.name, text: "Done")
+        case .finished(let session): flash = Flash(icon: "checkmark.circle.fill", name: session.name, text: "Done"); needsYou = false
         case .failed(let session): flash = Flash(icon: "exclamationmark.triangle.fill", name: session.name, text: "Stopped by an error")
         }
-        if playsSound { playSound() }
+        if playsSound { playSound(needsYou) }
         flashing?.cancel()
         self.flash = flash
         flashing = Task { [weak self, showFor] in

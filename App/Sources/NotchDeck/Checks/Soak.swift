@@ -17,7 +17,7 @@ struct Soak {
         let registry = CardRegistry(cards: CardCatalog.cards(storage: demo.storage, services: demo.services), storedIn: demo.storage)
         registry.startCards()
         for card in registry.cards { registry.turnOn(card.id) }
-        let shell = DeckShell(registry: registry, watchesClicks: false)
+        let shell = DeckShell(registry: registry, followsPointer: false)
         shell.start()
         defer { registry.stopCards(); shell.stop() }
         guard let deck = shell.decks.first, let files = try? demo.makeFiles() else { return false }

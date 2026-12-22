@@ -1,4 +1,5 @@
 import NotchCore
+import NotchDesign
 import Observation
 import SwiftUI
 
@@ -30,6 +31,7 @@ public final class DeckModel {
     /// For the self-test and screenshots.
     public var forceReduceMotion = false
     var openSettings: () -> Void = {}
+    @ObservationIgnored var haptics = Haptics.none
     @ObservationIgnored var close = CloseDeckAction()
 
     public init(registry: CardRegistry, geometry: NotchGeometry) {
@@ -94,14 +96,11 @@ public final class DeckModel {
     }
 
     var pageSize: CGSize {
-        guard let card = pageCard else { return CGSize(width: DeckLayout.width, height: homeHeight) }
-        guard registry.phase(of: card.id) == .running else {
-            return CGSize(width: DeckLayout.width, height: DeckLayout.messageHeight)
-        }
-        return CGSize(width: min(card.pageSize.width, DeckLayout.width), height: min(card.pageSize.height, DeckLayout.maxHeight))
+        // Without a page pill there is nothing to keep in place.
+        let least = pages.count > 1 ? DeckLayout.pageHeight : DeckLayout.messageHeight
+        guard let card = pageCard, registry.phase(of: card.id) == .running else { return CGSize(width: DeckLayout.width, height: least) }
+        return CGSize(width: min(card.pageSize.width, DeckLayout.width), height: min(max(card.pageSize.height, least), DeckLayout.maxHeight))
     }
-
-    private var homeHeight: CGFloat { widgetCards.isEmpty ? DeckLayout.messageHeight : DeckLayout.homeHeight }
 
     /// Home, widest first: stretching widgets, then fixed ones by width.
     var widgetCards: [any NotchCard] {
@@ -125,6 +124,19 @@ public final class DeckModel {
         case .open(let size): size
         case .dropping: CGSize(width: DeckLayout.width, height: DeckLayout.dropHeight)
         }
+    }
+
+    /// Where the pointer counts as being on the deck, from the middle of the display's top edge downward.
+    /// An open deck keeps its full width on narrow pages, so changing pages never leaves the pointer outside.
+    var reach: CGRect {
+        var size = size(of: look)
+        if case .open = look {
+            let below = pages.count > 1 ? DeckLayout.pillGap + DeckLayout.pillHeight : 0
+            size = CGSize(width: DeckLayout.width + 2 * DeckLayout.pillGap, height: size.height + below + DeckLayout.pillGap)
+        }
+        if !geometry.hasNotch { size.height += DeckLayout.pillInset }
+        // One more point on top: the pointer stops at the very edge.
+        return CGRect(x: -size.width / 2, y: -1, width: size.width, height: size.height + 1)
     }
 
     // MARK: Drop zones

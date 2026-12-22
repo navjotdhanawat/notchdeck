@@ -30,6 +30,11 @@ public struct DeckInput {
 
     public func pointer(inside: Bool) { deck.container.pointerChanged(inside) }
 
+    /// The way a real pointer arrives: points from the middle of the display, and down from its top edge.
+    public func pointer(x: CGFloat, fromTop y: CGFloat) {
+        deck.container.pointerMoved(to: NSPoint(x: deck.panel.frame.width / 2 + x, y: deck.panel.frame.height - y))
+    }
+
     public func press(_ key: Key, _ modifiers: NSEvent.ModifierFlags = []) {
         var flags = modifiers
         // A real keyboard adds these to arrow keys.

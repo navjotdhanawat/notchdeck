@@ -91,12 +91,30 @@ struct AgentBoardTests {
     let link = FakeLink(), opener = FakeOpener(), clock = Clock()
     let folder = FileManager.default.temporaryDirectory.appending(path: "agents-\(UUID().uuidString)")
 
-    func card(showFor: Duration = .seconds(5), sound: @escaping () -> Void = {}) async throws -> AgentsCard {
+    func card(showFor: Duration = .seconds(5), sound: @escaping (Bool) -> Void = { _ in }) async throws -> AgentsCard {
         let card = AgentsCard(storage: folder, link: link, hooks: FakeHooks(), opener: opener, playSound: sound, now: { [clock] in clock.now }, showFor: showFor)
         try await card.start()
         return card
     }
     func send(_ message: AgentMessage) { link.receive?(.message(message)) }
+
+    @Test func aNoteBetweenAgentsKeepsTheOwnersTask() async throws {
+        let card = try await card()
+        send(message(.prompted("Fix it")))
+        send(message(.prompted("")))
+        #expect(card.board.sessions[0].task == "Fix it" && card.board.working == 1)
+    }
+
+    @Test func needingYouSoundsUnlikeFinishing() async throws {
+        var heard: [Bool] = []
+        let card = try await card(sound: { heard.append($0) })
+        send(message(.finished("ok")))
+        #expect(heard.isEmpty, "off until turned on")
+        card.setSound(true)
+        send(message(.asks(ask())))
+        send(message(.finished("ok")))
+        #expect(heard == [true, false])
+    }
 
     @Test func aQuestionShowsUntilItIsAnswered() async throws {
         let card = try await card(showFor: .milliseconds(30))
@@ -161,7 +179,7 @@ struct AgentBoardTests {
 
     @Test func soundIsOffUntilChosenAndRemembered() async throws {
         var played = 0
-        let card = try await card { played += 1 }
+        let card = try await card { _ in played += 1 }
         send(message(.finished("")))
         #expect(played == 0)
         card.setSound(true)

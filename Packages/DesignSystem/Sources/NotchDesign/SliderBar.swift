@@ -12,6 +12,7 @@ public struct SliderBar: View {
     let change: (Double) -> Void
     @State private var dragged: Double?
     @State private var hovering = false
+    @Environment(\.haptics) private var haptics
 
     /// - Parameters:
     ///   - spoken: the value for VoiceOver.
@@ -39,6 +40,7 @@ public struct SliderBar: View {
                     .onChanged { drag in
                         let next = min(max(drag.location.x / max(space.size.width, 1), 0), 1)
                         if live, dragged != next { change(next) }
+                        if next != dragged ?? value, next == 0 || next == 1 { haptics(.end) }
                         dragged = next
                     }
                     .onEnded { _ in

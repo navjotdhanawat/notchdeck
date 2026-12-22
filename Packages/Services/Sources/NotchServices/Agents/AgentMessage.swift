@@ -137,7 +137,7 @@ nonisolated enum AgentFormat {
         func text(_ key: String) -> String { body[key] as? String ?? "" }
         switch name {
         case "SessionStart": return .started
-        case "UserPromptSubmit": return .prompted(text("prompt"))
+        case "UserPromptSubmit": return .prompted(typed(text("prompt")))
         case "PreToolUse": return tool(body, folder).map { .willUse($0) }
         case "PostToolUse", "PostToolUseFailure": return tool(body, folder).map { .didUse($0) }
         case "PermissionRequest": return request(id: id, agent: agent, body: body, folder: folder).map { .asks($0) }
@@ -152,14 +152,14 @@ nonisolated enum AgentFormat {
         }
     }
 
-    private static func tool(_ body: [String: Any], _ folder: String) -> ToolUse? {
+    private static func tool(_ body: [String: Any], _ folder: String, exact: Bool = false) -> ToolUse? {
         guard let name = body["tool_name"] as? String else { return nil }
         let input = body["tool_input"] as? [String: Any] ?? [:]
-        return ToolUse(name: name, activity: activity(name, input, folder), input: String(decoding: data(input), as: UTF8.self))
+        return ToolUse(name: name, activity: activity(name, input, folder, exact: exact), input: String(decoding: data(input), as: UTF8.self))
     }
 
     private static func request(id: UUID, agent: AgentKind, body: [String: Any], folder: String) -> AgentRequest? {
-        guard let tool = tool(body, folder) else { return nil }
+        guard let tool = tool(body, folder, exact: true) else { return nil }
         let input = body["tool_input"] as? [String: Any] ?? [:]
         let rule = rule(in: body["permission_suggestions"])
         let content: AgentRequest.Content
@@ -209,15 +209,25 @@ nonisolated enum AgentFormat {
 
     // MARK: Words
 
+    /// What the owner typed. Agents also send themselves notes this way, in tags such as
+    /// `<task-notification>`. Those are left out, so nothing is left of a prompt that is only a note.
+    static func typed(_ prompt: String) -> String {
+        if prompt.hasPrefix("[SYSTEM NOTIFICATION") { return "" }
+        let rest = prompt.replacing(/(?s)<([a-z]+(?:-[a-z]+)+)(?:\s[^>]*)?>.*?<\/\1>/, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        // One that was cut off before its end.
+        return rest.prefixMatch(of: /<[a-z]+(?:-[a-z]+)+(?:\s[^>]*)?>/) == nil ? rest : ""
+    }
+
     private static func short(_ path: String, _ folder: String) -> String {
         !folder.isEmpty && path.hasPrefix(folder + "/") ? String(path.dropFirst(folder.count + 1)) : (path as NSString).abbreviatingWithTildeInPath
     }
 
-    static func activity(_ name: String, _ input: [String: Any], _ folder: String) -> String {
+    /// - Parameter exact: a question names the command itself, never the agent's description of it.
+    static func activity(_ name: String, _ input: [String: Any], _ folder: String, exact: Bool = false) -> String {
         func text(_ key: String) -> String? { (input[key] as? String).flatMap { $0.isEmpty ? nil : $0 } }
         let path = (text("file_path") ?? text("notebook_path") ?? text("path")).map { short($0, folder) }
         let words: String = switch name {
-        case "Bash": "Runs \(text("command") ?? "a command")"
+        case "Bash": (exact ? nil : text("description")) ?? "Runs \(text("command") ?? "a command")".replacing(NSHomeDirectory(), with: "~")
         case "Edit", "MultiEdit", "NotebookEdit": "Edits \(path ?? "a file")"
         case "Write": "Writes \(path ?? "a file")"
         case "apply_patch": "Edits files"

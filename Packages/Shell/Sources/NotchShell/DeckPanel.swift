@@ -33,6 +33,9 @@ public final class DeckPanel: NSPanel {
 /// Reports the pointer and file drags. Everything drawn lives in the hosted SwiftUI view.
 final class DeckContainer: NSView {
     var pointerChanged: (Bool) -> Void = { _ in }
+    /// The window is larger than the deck it shows, and the empty part does not count.
+    var isOverDeck: (NSPoint) -> Bool = { _ in false }
+    private var pointerIsInside = false
     /// Returns whether anything takes files.
     var dragMoved: (NSPoint) -> Bool = { _ in false }
     var dragEnded: () -> Void = {}
@@ -46,14 +49,23 @@ final class DeckContainer: NSView {
         host.frame = bounds
         addSubview(host)
         registerForDraggedTypes([.fileURL])
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
                                        owner: self))
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    override func mouseEntered(with event: NSEvent) { pointerChanged(true) }
-    override func mouseExited(with event: NSEvent) { pointerChanged(false) }
+    override func mouseEntered(with event: NSEvent) { if follows { pointerMoved(to: event.locationInWindow) } }
+    override func mouseMoved(with event: NSEvent) { if follows { pointerMoved(to: event.locationInWindow) } }
+    override func mouseExited(with event: NSEvent) { if follows { pointerMoved(to: nil) } }
+    private var follows: Bool { window?.ignoresMouseEvents == false }
+
+    func pointerMoved(to point: NSPoint?) {
+        let inside = point.map(isOverDeck) ?? false
+        guard inside != pointerIsInside else { return }
+        pointerIsInside = inside
+        pointerChanged(inside)
+    }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {

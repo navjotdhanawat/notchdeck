@@ -25,12 +25,12 @@ enum Capture {
 
     /// The real panel over a test backdrop that hides everything else in that area, so the glass
     /// can be judged without capturing anyone's screen.
-    static func glass(_ panel: NSWindow, to url: URL) async {
+    static func glass(_ panel: NSWindow, over page: Bool = false, to url: URL) async {
         guard let main = NSScreen.screens.first else { return }
         let backdrop = NSWindow(contentRect: panel.frame, styleMask: .borderless, backing: .buffered, defer: false)
         backdrop.isReleasedWhenClosed = false
         backdrop.level = NSWindow.Level(rawValue: panel.level.rawValue - 1)
-        backdrop.contentView = NSHostingView(rootView: Wallpaper())
+        backdrop.contentView = page ? NSHostingView(rootView: WebPage()) : NSHostingView(rootView: Wallpaper())
         backdrop.setFrame(panel.frame, display: true)
         backdrop.orderFrontRegardless()
         panel.orderFrontRegardless()
@@ -42,6 +42,23 @@ enum Capture {
         try? task.run()
         task.waitUntilExit()
         backdrop.close()
+    }
+}
+
+/// The hardest thing to lie on: a white page with text.
+struct WebPage: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<24, id: \.self) { row in
+                Text(String(repeating: "Actions   Projects   Security and quality   Insights   Settings   ", count: 3))
+                    .font(.system(size: 14, weight: .medium)).lineLimit(1).fixedSize()
+                    .foregroundStyle(row < 4 ? .white : .black)
+                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                    .background(row < 4 ? Color(white: 0.2) : .white)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
     }
 }
 

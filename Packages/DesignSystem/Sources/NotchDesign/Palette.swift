@@ -58,9 +58,9 @@ public nonisolated enum Palette {
     public static var wellStrong: Color { ink.color.opacity(wellStrongOpacity) }
 
     /// How black the glass stays wherever text can sit, so any wallpaper is fine behind it.
-    public static let glassFloor = 0.80
+    public static let glassFloor = 0.92
     /// The clearer last few points along the bottom edge. No text goes there.
-    public static let glassEdge = 0.35
+    public static let glassEdge = 0.72
 }
 
 /// One accent per card. See DESIGN.md, Color.

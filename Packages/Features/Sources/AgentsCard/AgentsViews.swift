@@ -38,10 +38,16 @@ private struct SessionList: View {
     let card: AgentsCard
     var body: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
-            ScrollView {
-                VStack(spacing: Space.xs) { ForEach(card.board.sorted) { SessionRow(card: card, session: $0) } }
+            let sessions = card.board.sorted
+            if sessions.count < 3 {
+                // Few enough to say more about each.
+                ForEach(sessions) { SessionRow(card: card, session: $0, lines: sessions.count == 1 ? 3 : 1) }
+            } else {
+                ScrollView {
+                    VStack(spacing: Space.xs) { ForEach(sessions) { SessionRow(card: card, session: $0) } }
+                }
+                .scrollIndicators(.never)
             }
-            .scrollIndicators(.never)
             if let hint = card.hint { Text(hint).font(.deckCaption).foregroundStyle(Palette.highlight.color) }
         }
     }
@@ -50,50 +56,89 @@ private struct SessionList: View {
 private struct StateMark: View {
     let state: AgentSession.State
     var body: some View {
-        let (icon, color, words): (String, Color, String) = switch state {
-        case .working: ("circle.dotted", Accent.green.color, "Working")
-        case .waiting: ("hand.raised.fill", Palette.highlight.color, "Waits for you")
-        case .done: ("checkmark", Palette.inkSoft.color, "Done")
-        case .failed: ("exclamationmark.triangle.fill", Accent.coral.color, "Stopped by an error")
-        case .ready: ("minus", Palette.inkSoft.color, "Ready")
-        }
-        Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(color).frame(width: 16)
-            .accessibilityLabel(words).help(words)
+        Image(systemName: state.icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(state.color).frame(width: 16)
+            .accessibilityLabel(state.words).help(state.words)
+    }
+}
+
+private extension AgentSession.State {
+    var icon: String {
+        switch self { case .working: "ellipsis"; case .waiting: "hand.raised.fill"; case .done: "checkmark"; case .failed: "exclamationmark.triangle.fill"; case .ready: "minus" }
+    }
+    var color: Color {
+        switch self { case .working: Accent.green.color; case .waiting: Palette.highlight.color; case .failed: Accent.coral.color; case .done, .ready: Palette.inkSoft.color }
+    }
+    var words: String {
+        switch self { case .working: "Working"; case .waiting: "Waits for you"; case .done: "Done"; case .failed: "Stopped by an error"; case .ready: "Ready" }
     }
 }
 
 private struct SessionRow: View {
     let card: AgentsCard
     let session: AgentSession
+    /// How much of the task a tall tile shows. `nil` is one low row.
+    var lines: Int?
     @State private var hovering = false
     @Environment(\.closeDeck) private var closeDeck
 
     var body: some View {
         Button { card.open(session); closeDeck() } label: {
-            HStack(spacing: Space.sm) {
-                StateMark(state: session.state)
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: Space.sm) {
-                        Text(session.name).font(.deckTitle).foregroundStyle(Palette.ink.color).layoutPriority(1)
-                        if !session.task.isEmpty { Text(session.task).font(.deckBody).foregroundStyle(Palette.inkSoft.color) }
-                    }
-                    Text(session.note.isEmpty ? session.id.agent.name : session.note).font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
-                }
-                Spacer(minLength: Space.sm)
-                Text(session.id.agent == .claude ? "Claude" : "Codex").font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
-                // Ticks by itself, and only while it can be seen.
-                Text(session.since, style: .relative).font(.deckMono).foregroundStyle(Palette.inkSoft.color).frame(width: 84, alignment: .trailing)
-            }
-            .lineLimit(1)
-            .padding(.horizontal, Space.sm)
-            .frame(height: 40)
-            .background(hovering ? Palette.wellStrong : Palette.well, in: .rect(cornerRadius: Radius.row, style: .continuous))
-            .contentShape(.rect)
+            Group { if let lines { tile(lines) } else { row } }
+                .background(hovering ? Palette.wellStrong : Palette.well, in: .rect(cornerRadius: lines == nil ? Radius.row : Radius.tile, style: .continuous))
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help("Show the window of \(session.name)")
         .accessibilityHint("Shows its window")
+    }
+
+    private var note: String { session.note.isEmpty ? session.state.words : session.note }
+
+    @ViewBuilder private var origin: some View {
+        Text(session.id.agent == .claude ? "Claude" : "Codex").font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
+        // Ticks by itself, and only while it can be seen.
+        Text(session.since, style: .relative).font(.deckMono).foregroundStyle(Palette.inkSoft.color).frame(width: 84, alignment: .trailing)
+    }
+
+    private func tile(_ lines: Int) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.sm) {
+                StateMark(state: session.state)
+                Text(session.name).font(.deckHeadline).foregroundStyle(Palette.ink.color)
+                Spacer(minLength: Space.sm)
+                origin
+            }
+            .lineLimit(1)
+            Group {
+                if !session.task.isEmpty { Text(session.task).font(.deckBody).foregroundStyle(Palette.ink.color).lineLimit(lines) }
+                if lines > 1 { Spacer(minLength: 0) }
+                Text(note).font(.deckCaption).foregroundStyle(Palette.inkSoft.color).lineLimit(max(1, lines - 1))
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.leading, 24)
+        }
+        .padding(.horizontal, Space.md)
+        .padding(.vertical, lines > 1 ? Space.md : Space.sm)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var row: some View {
+        HStack(spacing: Space.sm) {
+            StateMark(state: session.state)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: Space.sm) {
+                    Text(session.name).font(.deckTitle).foregroundStyle(Palette.ink.color).layoutPriority(1)
+                    if !session.task.isEmpty { Text(session.task).font(.deckBody).foregroundStyle(Palette.inkSoft.color) }
+                }
+                Text(note).font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
+            }
+            Spacer(minLength: Space.sm)
+            origin
+        }
+        .lineLimit(1)
+        .padding(.horizontal, Space.sm)
+        .frame(height: 40)
     }
 }
 
@@ -372,25 +417,38 @@ private struct ChangeView: View {
 
 struct AgentsWidget: View {
     let card: AgentsCard
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            ForEach(card.board.sorted.prefix(3)) { session in
-                HStack(spacing: Space.xs) {
-                    StateMark(state: card.board.pending.contains { $0.session == session.id } ? .waiting : session.state)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(session.name).font(.deckTitle).foregroundStyle(Palette.ink.color)
-                        Text(session.note.isEmpty ? session.id.agent.name : session.note).font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .lineLimit(1)
-                .padding(.horizontal, Space.xs)
-                .frame(height: 36)
-                .well(radius: Radius.row)
+        let sessions = card.board.sorted
+        if sessions.count == 1 {
+            WidgetMessage(icon: state(sessions[0]) == .working ? card.icon : state(sessions[0]).icon, title: sessions[0].name, accent: state(sessions[0]).color) { Text(note(sessions[0])) }
                 .accessibilityElement(children: .combine)
-            }
+                .accessibilityValue(state(sessions[0]).words)
+        } else {
+            VStack(alignment: .leading, spacing: Space.xs) { ForEach(sessions.prefix(3)) { row($0) } }
+                .frame(maxHeight: .infinity)
         }
-        .frame(maxHeight: .infinity)
+    }
+
+    private func state(_ session: AgentSession) -> AgentSession.State {
+        card.board.pending.contains { $0.session == session.id } ? .waiting : session.state
+    }
+    private func note(_ session: AgentSession) -> String { session.note.isEmpty ? state(session).words : session.note }
+
+    private func row(_ session: AgentSession) -> some View {
+        HStack(spacing: Space.xs) {
+            StateMark(state: state(session))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(session.name).font(.deckTitle).foregroundStyle(Palette.ink.color)
+                Text(note(session)).font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
+            }
+            Spacer(minLength: 0)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, Space.xs)
+        .frame(height: 40)
+        .well(radius: Radius.row)
+        .accessibilityElement(children: .combine)
     }
 }
 

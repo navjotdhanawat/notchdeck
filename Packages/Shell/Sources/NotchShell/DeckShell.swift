@@ -1,5 +1,6 @@
 import AppKit
 import NotchCore
+import NotchDesign
 
 /// Keeps one deck on every display, through plugging in, waking and full screen.
 public final class DeckShell {
@@ -9,12 +10,14 @@ public final class DeckShell {
     private let registry: CardRegistry
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
 
-    /// The self-test turns `watchesClicks` off, so a real click elsewhere does not disturb it.
-    private let watchesClicks: Bool
+    /// The self-test turns `followsPointer` off, so whoever uses the Mac meanwhile does not disturb it.
+    private let followsPointer: Bool
+    private let haptics: Haptics
 
-    public init(registry: CardRegistry, watchesClicks: Bool = true) {
+    public init(registry: CardRegistry, followsPointer: Bool = true, haptics: Haptics = .none) {
         self.registry = registry
-        self.watchesClicks = watchesClicks
+        self.followsPointer = followsPointer
+        self.haptics = haptics
     }
 
     public func start() {
@@ -70,7 +73,7 @@ public final class DeckShell {
                 deck.panel.orderFrontRegardless()
                 kept.append(deck)
             } else {
-                let deck = DeckController(screen: screen, registry: registry, watchesClicks: watchesClicks)
+                let deck = DeckController(screen: screen, registry: registry, followsPointer: followsPointer, haptics: haptics)
                 deck.model.openSettings = openSettings
                 kept.append(deck)
             }

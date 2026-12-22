@@ -10,12 +10,12 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | # | Check | Passes when | Result |
 | --- | --- | --- | --- |
 | **A** | **Source** | | |
-| A1 | Unit tests on this Mac (Xcode 27) | All pass | pass, 125 tests |
+| A1 | Unit tests on this Mac (Xcode 27) | All pass | pass, 130 tests |
 | A2 | Unit tests and public build on GitHub (Xcode 26) | The check is green | pass, after a fix: Xcode 26 needs main-actor isolation written out |
-| A3 | Self-test of the signed release build | No FAIL, exit 0 | pass, 81 checks |
+| A3 | Self-test of the signed release build | No FAIL, exit 0 | pass, 86 checks |
 | A4 | Extensibility | A new card works without touching the shell | pass |
 | **B** | **Long use** | | |
-| B1 | 30 minutes of constant use | No crash, lowest memory grows by less than 5 MB in the second half | pass: 657 rounds, 174.5 to 178.0 MB in the second half, the app’s own data 24.2 to 24.8 MB. A little of it does grow: SwiftUI keeps small observers for every page shown, about 20 kB per opening |
+| B1 | 30 minutes of constant use | No crash, lowest memory grows by less than 5 MB in the second half | todo again: the deck’s glass and layout changed since. Before that pass: 657 rounds, 174.5 to 178.0 MB in the second half, the app’s own data 24.2 to 24.8 MB. A little of it does grow: SwiftUI keeps small observers for every page shown, about 20 kB per opening |
 | B2 | Idle for a minute, installed app | Under 1% CPU | pass, 0.16% and 24 MB |
 | **C** | **Installed app** | | |
 | C1 | Starts from Applications with saved data | Runs, clips and settings are still there | pass |

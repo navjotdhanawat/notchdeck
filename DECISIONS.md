@@ -122,3 +122,12 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     what is being drawn at that moment. It also checks the app's own heap, which has no such noise.
 58. **Codex gets ordinary hooks with a 3 second limit, not async ones.** Codex 0.147 leaves async hooks
     out. The hook only hands the event over, which takes milliseconds.
+59. **Every ordinary page has one height, 216 pt.** Fitting each page to its content moved the page pill
+    by up to 96 pt, away from the pointer that had just clicked it.
+60. **The deck is nearly solid.** The clearer glass looked good over a wallpaper, but over a white web
+    page the text behind it could be read.
+61. **Ticks for movement, sounds only for agents.** A sound for opening or swiping would play hundreds of
+    times a day. Agents finish while you look elsewhere, so there a sound has a use, with a different one
+    for needing you. Haptics go through a closure from the app, so the shell stays free of system calls.
+62. **Agent activity uses the agent's own description of a command**, but a permission question always
+    names the exact command. A description could be wrong, and that is what gets approved.

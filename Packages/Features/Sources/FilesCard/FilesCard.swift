@@ -14,7 +14,7 @@ public final class FilesCard: FileDropReceiving {
     public let widgetWidth: WidgetWidth? = .fixed(52)
     public var badge: Int { files.count }
     /// A second row peeks in at the bottom, so it is clear that the list goes on.
-    public var pageSize: CGSize { CGSize(width: 640, height: files.isEmpty ? 136 : files.count > 5 ? 232 : 208) }
+    public var pageSize: CGSize { CGSize(width: 640, height: files.isEmpty ? 136 : 216) }
 
     private(set) var files: [KeptFile] = []
     private(set) var facts: [KeptFile.ID: FileFacts] = [:]

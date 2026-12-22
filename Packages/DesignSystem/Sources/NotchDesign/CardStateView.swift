@@ -54,6 +54,35 @@ public struct CardStateView: View {
     }
 }
 
+/// The same on Home: an icon, a title, and a line or a button. The rows sit at one height in every widget.
+public struct WidgetMessage<Footer: View>: View {
+    let icon: String
+    let title: String
+    let accent: Color
+    let footer: Footer
+
+    public init(icon: String, title: String, accent: Color, @ViewBuilder footer: () -> Footer) {
+        self.icon = icon
+        self.title = title
+        self.accent = accent
+        self.footer = footer()
+    }
+
+    public var body: some View {
+        VStack(spacing: Space.sm) {
+            Image(systemName: icon).font(.system(size: 20)).foregroundStyle(accent).frame(height: 24).accessibilityHidden(true)
+            Text(title).font(.deckTitle).foregroundStyle(Palette.ink.color).lineLimit(1)
+            footer
+                .font(.deckCaption)
+                .foregroundStyle(Palette.inkSoft.color)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .frame(height: 28)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// A still placeholder. It does not shimmer, so nothing moves while you wait.
 public struct Placeholder: View {
     let width: CGFloat?

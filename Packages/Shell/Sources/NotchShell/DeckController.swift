@@ -20,21 +20,27 @@ public final class DeckController {
     private var swipe: CGFloat = 0
     private var swiped = false
     private var openedByShortcut = false
-    private let watchesClicks: Bool
+    private let followsPointer: Bool
     /// Why the deck last closed, for the self-test.
     public private(set) var closeReason = ""
 
-    init(screen: NSScreen, registry: CardRegistry, watchesClicks: Bool = true) {
+    init(screen: NSScreen, registry: CardRegistry, followsPointer: Bool = true, haptics: Haptics = .none) {
         screenFrame = screen.frame
         displayID = screen.displayID
-        self.watchesClicks = watchesClicks
+        self.followsPointer = followsPointer
         let model = DeckModel(registry: registry, geometry: NotchGeometry(screen: screen))
+        model.haptics = haptics
         self.model = model
         container = DeckContainer(content: DeckView(model: model))
         panel.contentView = container
+        panel.ignoresMouseEvents = !followsPointer
 
         panel.handleEvent = { [weak self] in self?.handle($0) ?? false }
         container.pointerChanged = { [weak self] in self?.pointer(inside: $0) }
+        container.isOverDeck = { [weak self] point in
+            guard let self else { return false }
+            return model.reach.contains(CGPoint(x: point.x - panel.frame.width / 2, y: panel.frame.height - point.y))
+        }
         container.dragMoved = { [weak self] in self?.dragMoved(to: $0) ?? false }
         container.dragEnded = { [weak self] in self?.dragEnded() }
         container.dropped = { [weak self] in self?.dropped($0, at: $1) ?? false }
@@ -87,6 +93,7 @@ public final class DeckController {
         model.phase = .closed
         model.hoveredZone = nil
         openedByShortcut = false
+        container.pointerMoved(to: followsPointer ? panel.mouseLocationOutsideOfEventStream : nil)
         for card in model.registry.runningCards { card.deckClosed() }
         if panel.isKeyWindow {
             // Hands the keyboard back to the app in front.
@@ -103,8 +110,9 @@ public final class DeckController {
             guard model.phase == .closed, model.look != .below else { return }
             pending = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(150))
-                guard !Task.isCancelled else { return }
-                self?.open()
+                guard !Task.isCancelled, let self else { return }
+                open()
+                model.haptics(.step)
             }
         } else {
             scheduleClose(after: .milliseconds(350))
@@ -126,7 +134,7 @@ public final class DeckController {
     // MARK: What closes it from outside
 
     private func startWatchingClicks() {
-        guard watchesClicks, clickMonitor == nil else { return }
+        guard followsPointer, clickMonitor == nil else { return }
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.close("click elsewhere") }
         }
@@ -167,7 +175,10 @@ public final class DeckController {
             model.phase = .dropping
         }
         let zone = zone(at: point)
-        if model.hoveredZone != zone { model.hoveredZone = zone }
+        if model.hoveredZone != zone {
+            model.hoveredZone = zone
+            if zone != nil { model.haptics(.step) }
+        }
         return true
     }
 
@@ -185,6 +196,7 @@ public final class DeckController {
         model.phase = .open
         model.show(.card(receiver.id))
         receiver.drop(urls, on: zone)
+        model.haptics(.drop)
         return true
     }
 
@@ -212,7 +224,7 @@ public final class DeckController {
         if model.phase == .closed {
             // Swiping down on the notch opens it, with natural scrolling on or off.
             let down = event.isDirectionInvertedFromDevice ? event.scrollingDeltaY : -event.scrollingDeltaY
-            if down > 4 { swiped = true; open() }
+            if down > 4 { swiped = true; open(); model.haptics(.step) }
             return true
         }
         guard model.phase == .open else { return false }
@@ -222,6 +234,7 @@ public final class DeckController {
         if abs(swipe) > 30 {
             swiped = true
             model.step(swipe < 0 ? 1 : -1)
+            model.haptics(.step)
         }
         return true
     }

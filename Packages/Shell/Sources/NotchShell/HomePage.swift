@@ -67,19 +67,13 @@ private struct WidgetContent: View {
     }
 
     private func note(_ detail: String, action: String, perform: @escaping () -> Void) -> some View {
-        VStack(spacing: Space.sm) {
-            Image(systemName: card.icon).font(.system(size: 20)).foregroundStyle(card.accent).accessibilityHidden(true)
-            VStack(spacing: 2) {
-                Text(card.title).font(.deckTitle).foregroundStyle(Palette.ink.color)
-                Text(detail).font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
-            }
-            .accessibilityElement(children: .combine)
+        WidgetMessage(icon: card.icon, title: card.title, accent: card.accent) {
             Button(action, action: perform)
                 .buttonStyle(PillButtonStyle(prominent: false))
+                .help(detail)
                 .accessibilityLabel("\(action) \(card.title)")
+                .accessibilityHint(detail)
         }
-        .lineLimit(1)
-        .frame(maxWidth: .infinity)
     }
 }
 

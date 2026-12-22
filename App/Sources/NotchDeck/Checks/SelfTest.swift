@@ -1,5 +1,6 @@
 import AppKit
 import NotchCore
+import NotchDesign
 import NotchShell
 
 /// Drives a real deck with made-up events and checks what happened. It does not move the
@@ -20,7 +21,8 @@ struct SelfTest {
         let registry = CardRegistry(cards: [one, two])
         registry.startCards()
         _ = await until { registry.runningCards.count == 2 }
-        let shell = DeckShell(registry: registry, watchesClicks: false)
+        var ticks: [Haptics.Tick] = []
+        let shell = DeckShell(registry: registry, followsPointer: false, haptics: Haptics { ticks.append($0) })
         shell.start()
         defer { shell.stop() }
         let check = report.check
@@ -38,19 +40,32 @@ struct SelfTest {
         input.pointer(inside: true)
         await pause(80)
         check("a brief pass does not open it", model.phase == .closed)
-        check("hovering opens it", await until { model.phase == .open })
+        check("hovering opens it with one tick", await until { model.phase == .open } && ticks == [.step])
         await pause(400)
         check("opening by hover does not take the keyboard", !deck.panel.isKeyWindow)
         if let shots { await Capture.glass(deck.panel, to: shots.appending(path: "shell-home.png")) }
 
-        input.swipe(-260); check("one long swipe moves one page", model.page == .card("alpha"))
+        input.swipe(-260); check("one long swipe moves one page, with one tick", model.page == .card("alpha") && ticks.count == 2)
         input.swipe(60); check("swiping back returns", model.page == .home)
-        input.press(.right); check("Right goes to the next page", model.page == .card("alpha"))
+        input.press(.right); check("Right goes to the next page, without a tick", model.page == .card("alpha") && ticks.count == 3)
         input.press(.left); input.press(.left); check("Left wraps around", model.page == .card("beta"))
         input.press(.digit(1), .command); check("Command-1 shows Home", model.page == .home)
         if let shots { await captureSettings(registry, to: shots.appending(path: "shell-settings.png")) }
         input.press(.digit(7), .command); check("Command-7 has no page and does nothing", model.page == .home)
         input.press(.digit(2), .command); check("a card hears that its page appeared", one.appearances.last == false)
+
+        input.pointer(x: 0, fromTop: 240)
+        input.pointer(x: 0, fromTop: 280)
+        let reachesFurther = deck.panel.frame.height > 280
+        check("moving below the page pill closes it, though the window reaches further", await until { model.phase == .closed } && reachesFurther)
+        input.pointer(x: 0, fromTop: 270)
+        await pause(300)
+        check("a pointer resting there does not open it again", model.phase == .closed)
+        _ = await until { deck.panel.frame == deck.closedFrame }
+        input.pointer(x: 0, fromTop: 0)
+        check("the very top edge opens it", await until { model.phase == .open })
+        input.pointer(x: 0, fromTop: 100)
+        await pause(300)
 
         deck.panel.makeKey()
         await pause(100)
@@ -75,12 +90,14 @@ struct SelfTest {
         check("Escape closes it from a text field", model.phase == .closed)
         await pause(500)
 
+        ticks = []
         check("a file drag shows the zones", input.drag(to: 150) && model.phase == .dropping)
         check("left is the main zone", input.hoveredZone == "one")
         _ = input.drag(to: 400); check("center is the second", input.hoveredZone == "two")
         _ = input.drag(to: 540); check("right is the third", input.hoveredZone == "three")
         check("a drop reaches the card and shows it", input.drop([URL(filePath: "/nonexistent/dummy.txt")], at: 400)
               && one.dropped.count == 1 && one.dropped[0].zone == "two" && model.page == .card("alpha"))
+        check("each new zone and the drop can be felt", ticks.filter { $0 == .step }.count >= 3 && ticks.last == .drop)
         input.pointer(inside: false)
         check("leaving closes it", await until { model.phase == .closed })
 

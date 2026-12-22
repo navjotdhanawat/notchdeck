@@ -120,3 +120,5 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     the old site are gone, because nothing is sold.
 57. **The soak compares the lowest memory values**, not single readings: one reading moves by 20 MB with
     what is being drawn at that moment. It also checks the app's own heap, which has no such noise.
+58. **Codex gets ordinary hooks with a 3 second limit, not async ones.** Codex 0.147 leaves async hooks
+    out. The hook only hands the event over, which takes milliseconds.

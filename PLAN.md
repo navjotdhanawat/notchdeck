@@ -34,10 +34,10 @@ was not available.
 - A second display, a display without a notch, full-screen apps, sleep and wake.
 - Hearing the app with VoiceOver. Labels and actions are set, but nobody listened to them.
 - Open at login.
-- An update from the first NotchDeck, and the installer against a published release.
+- An update with the real key and a published release.
+- Agents in a real terminal window, and showing the exact tab in iTerm2, Terminal, WezTerm and kitty.
 
-- Agents in a real terminal window: Claude Code was tested without one, Codex not at all. Showing
-  the exact tab in iTerm2, Terminal, WezTerm and kitty.
+What was tried, and how: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Going public
 
@@ -47,7 +47,7 @@ This app replaces the first NotchDeck, which only handled coding agents. No code
 | --- | --- | --- | --- |
 | 9 | Agents | Sessions, questions and plans of Claude Code and Codex. Hook changes shown before they are made. | done, real terminals to be tried |
 | 10 | One product | Same name, bundle id and download as the first NotchDeck, so its users can move over. Updates. | done, a real update to be tried |
-| 11 | Repository | Pull request that replaces the old code in the public repository | todo |
+| 11 | Repository | Pull request that replaces the old code in the public repository | open |
 | 12 | Website | New site from scratch, no tracking | done, not live yet |
 | 13 | Release | Owner merges and publishes | todo |
 

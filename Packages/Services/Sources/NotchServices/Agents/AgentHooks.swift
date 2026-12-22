@@ -151,8 +151,12 @@ public nonisolated struct SystemAgentHooks: AgentConnecting, Sendable {
         if asks {
             // Claude Code asks in its window at the same time. Codex waits for the hook first, so it gets the question back soon.
             members.append(.init(key: "timeout", value: .literal(agent == .claude ? "3600" : "45")))
-        } else {
+        } else if agent == .claude {
             members.append(.init(key: "async", value: .literal("true")))
+        } else {
+            // Codex skips async hooks. The hook only hands the event over, so waiting for it costs milliseconds.
+            // It allows no more than 3 seconds at the end of a session.
+            members.append(.init(key: "timeout", value: .literal("3")))
         }
         return .object(members)
     }

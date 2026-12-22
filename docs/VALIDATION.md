@@ -10,9 +10,9 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | # | Check | Passes when | Result |
 | --- | --- | --- | --- |
 | **A** | **Source** | | |
-| A1 | Unit tests on this Mac (Xcode 27) | All pass | todo |
-| A2 | Unit tests and public build on GitHub (Xcode 26) | The check is green | todo |
-| A3 | Self-test of the signed release build | No FAIL, exit 0 | todo |
+| A1 | Unit tests on this Mac (Xcode 27) | All pass | pass, 125 tests |
+| A2 | Unit tests and public build on GitHub (Xcode 26) | The check is green | pass, after a fix: Xcode 26 needs main-actor isolation written out |
+| A3 | Self-test of the signed release build | No FAIL, exit 0 | pass, 81 checks |
 | A4 | Extensibility | A new card works without touching the shell | todo |
 | **B** | **Long use** | | |
 | B1 | 30 minutes of constant use | No crash, lowest memory grows by less than 5 MB in the second half | todo |
@@ -23,19 +23,19 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | **D** | **Agents, against the installed app** | | |
 | D1 | Claude Code: session, permission, end | The real app receives every event and an answer reaches Claude Code | todo |
 | D2 | Claude Code with the app closed | Works as if NotchDeck were not there | todo |
-| D3 | Codex | Hooks are accepted, events arrive | todo |
-| D4 | Connect and disconnect on copies of real settings | Other hooks stay byte for byte, old NotchDeck hooks go | todo |
+| D3 | Codex | Hooks are accepted, events arrive | pass, after a fix: Codex 0.147 skips async hooks, so only the end of a session arrived. Tried with the real Codex in its terminal interface and a stand-in model: all events arrive, a permission is answered from outside. Without the app Codex asks by itself |
+| D4 | Connect and disconnect on copies of real settings | Other hooks stay byte for byte, old NotchDeck hooks go | pass, on copies of real files |
 | **E** | **Getting it** | | |
-| E1 | `release.sh` with a throwaway key | DMG, feed and cask agree in version, size, checksum | todo |
+| E1 | `release.sh` with a throwaway key | DMG, feed and cask agree in version, size, checksum | pass, in a copy |
 | E2 | `install.sh` from a local server | Installs over an older copy, app is valid | todo |
-| E3 | Update of the published 0.3.1 through Sparkle | 0.3.1 becomes 1.0.0 and runs | todo |
-| E4 | A changed download | Sparkle refuses it | todo |
-| E5 | The feed on macOS 14 and 15 | Offers 0.3.1, not 1.0.0 | todo |
+| E3 | Update of the published 0.3.1 through Sparkle | 0.3.1 becomes 1.0.0 and runs | pass, a copy of 0.3.1 with the throwaway key in place of the real one became 1.0.0 and passes the self-test |
+| E4 | A changed download | Sparkle refuses it | pass, “improperly signed” |
+| E5 | The feed on macOS 14 and 15 | Offers 0.3.1, not 1.0.0 | pass, tried with a feed that needs a newer macOS than this one |
 | **F** | **Website** | | |
-| F1 | Phone, tablet, desktop | Nothing cut off, no sideways scrolling | todo |
-| F2 | Keyboard, contrast, Reduce Motion | All links reachable, text at least 4.5:1, no movement | todo |
-| F3 | Links, redirects and headers | Each leads where it says, the page works under its own security policy | todo |
-| F4 | Claims | Each sentence is true for the app | todo |
+| F1 | Phone, tablet, desktop | Nothing cut off, no sideways scrolling | pass, 320 to 1440 points wide |
+| F2 | Keyboard, contrast, Reduce Motion | All links reachable, text at least 4.5:1, no movement | pass, lowest contrast 4.99:1; Reduce Motion read in the code, not switched on |
+| F3 | Links, redirects and headers | Each leads where it says, the page works under its own security policy | pass, on a local server with the headers and redirects of vercel.json |
+| F4 | Claims | Each sentence is true for the app | pass |
 
 ## G. Needs a person or a device
 

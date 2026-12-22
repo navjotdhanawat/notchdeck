@@ -172,6 +172,14 @@ struct AgentHooksTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: home.appending(path: "backups").path).count == 2)
     }
 
+    /// Codex 0.147 leaves out every hook marked async, so nothing but the end of a session arrived.
+    @Test func codexGetsNoAsyncHooks() async throws {
+        try put("{}", at: codex)
+        try await hooks().apply(hooks().change(for: .codex, connecting: true))
+        let text = try String(contentsOf: codex, encoding: .utf8)
+        #expect(!text.contains("async") && text.contains("SessionStart") && text.contains("PermissionRequest"))
+    }
+
     @Test func connectingTwiceChangesNothing() async throws {
         defer { try? FileManager.default.removeItem(at: home) }
         try put("{}", at: settings)

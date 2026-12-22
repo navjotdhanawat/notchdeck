@@ -190,6 +190,15 @@ struct EditorWindowsTests {
         #expect(await find("/work/lib/a") == workspace.path)
         #expect(await find(support.path + "/api/b") == workspace.path)
         #expect(await find("/elsewhere") == nil)
+
+        // Opened through a link, while the agent names the real folder, or one that is gone.
+        let real = support.appending(path: "real"), link = support.appending(path: "link")
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+        for folder in [real.path, real.path + "/gone", "/private" + real.path + "/gone"] {
+            #expect(EditorWindows.closest(to: folder, among: [(link, link)]) == link)
+        }
+        #expect(EditorWindows.closest(to: "/private/tmp/no-such-\(real.lastPathComponent)/a", among: [(URL(filePath: "/tmp"), link)]) == link)
         #expect(await find("/work/my shop", in: "com.apple.Terminal") == nil)
         #expect(await find("/work/my shop", in: "com.todesktop.230313mzl4w4u92") == nil, "Cursor is not here")
     }

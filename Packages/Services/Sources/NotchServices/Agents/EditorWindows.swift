@@ -37,7 +37,12 @@ nonisolated enum EditorWindows {
     }
 
     static func closest(to folder: String, among all: [(folder: URL, opens: URL)]) -> URL? {
-        func parts(_ url: URL) -> [String] { url.standardizedFileURL.pathComponents }
+        // An agent reports the real folder, an editor the way it was opened, which may be a link. Foundation
+        // leaves out "/private" only for what exists, so it goes in any case.
+        func parts(_ url: URL) -> [String] {
+            let all = url.resolvingSymlinksInPath().pathComponents
+            return all.starts(with: ["/", "private"]) ? ["/"] + all.dropFirst(2) : all
+        }
         let session = parts(URL(filePath: folder))
         return all.filter { session.starts(with: parts($0.folder)) }.max { parts($0.folder).count < parts($1.folder).count }?.opens
     }

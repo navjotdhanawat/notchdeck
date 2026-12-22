@@ -176,8 +176,8 @@ UX: states are one question, several ("+2 more"), from a helper, several questio
 Status: done
 ### S-053 Go to an agent's window
 - [unit] The exact tab in iTerm2, Terminal, Ghostty, WezTerm and kitty, the pane in tmux, the project's window in VS Code and Cursor. Other apps come forward.
-- [manual] Each of those apps.
-Status: doing (built, needs a person)
+- [manual] Each of those apps. Tried: Ghostty 1.4, tmux, VS Code.
+Status: doing (the others need a person)
 ### S-054 See how much of the plan is left
 - [self] A row under the sessions with what is left per window. Low ones stand out, ended ones go away.
 - [unit] A status line that is there prints the same as before, with and without the app. Disconnect brings the file back.

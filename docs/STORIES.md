@@ -170,13 +170,23 @@ Status: done
 ### S-052 Answer an agent
 - [self] A question drops below the notch without taking the keyboard. Opening the deck goes to it.
 - [self] 1 allows, 2 always allows or picks, 3 denies. A plan can go back with a comment.
+- [self] An answer in own words, after the last option. Digits typed into it choose nothing.
 - [self] Answered in the agent's window, it goes away here. Card off or app closed, the agent asks as always.
 UX: states are one question, several ("+2 more"), from a helper, several questions in one ("1 of 3").
 Status: done
 ### S-053 Go to an agent's window
-- [unit] The exact tab in iTerm2, Terminal, WezTerm and kitty. Other apps come forward.
-- [manual] Each of those terminals.
+- [unit] The exact tab in iTerm2, Terminal, Ghostty, WezTerm and kitty, the pane in tmux, the project's window in VS Code and Cursor. Other apps come forward.
+- [manual] Each of those apps.
 Status: doing (built, needs a person)
+### S-054 See how much of the plan is left
+- [self] A row under the sessions with what is left per window. Low ones stand out, ended ones go away.
+- [unit] A status line that is there prints the same as before, with and without the app. Disconnect brings the file back.
+- [manual] Numbers from Codex with a subscription.
+UX: Settings > Agents > Show… or Hide…, with the change shown first. The time a window resets is in the tooltip.
+Status: done
+### S-055 Hear when an agent needs you
+- [unit] Offered once while connecting. Nothing changes before Connect, and a choice that was made is kept.
+Status: done
 
 ## Later
 Pomodoro, battery and Bluetooth, image tools, opencode.

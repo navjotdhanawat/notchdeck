@@ -16,7 +16,8 @@ let isLimits = arguments.contains("limits")
 if isLimits, arguments.contains("pass") {
     // First, and closed at once: the other status line waits for the end of its input.
     try? FileHandle.standardOutput.write(contentsOf: input)
-    close(STDOUT_FILENO)
+    // Not just closed, or the socket below would become the standard output.
+    dup2(open("/dev/null", O_WRONLY), STDOUT_FILENO)
 }
 guard let agent = arguments.first else { exit(0) }
 if isLimits {

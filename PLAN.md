@@ -35,7 +35,9 @@ was not available.
 - Hearing the app with VoiceOver. Labels and actions are set, but nobody listened to them.
 - Open at login.
 - An update with the real key and a published release.
-- Agents in a real terminal window, and showing the exact tab in iTerm2, Terminal, WezTerm and kitty.
+- Agents in a real terminal window, and showing the exact tab in iTerm2, Terminal, Ghostty, WezTerm and kitty.
+- tmux, VS Code and Cursor, which are not installed here. Their formats come from their documentation and code.
+- What is left of a Codex subscription. The session files here have no numbers in them.
 
 What was tried, and how: [docs/VALIDATION.md](docs/VALIDATION.md).
 

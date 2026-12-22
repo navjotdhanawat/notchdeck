@@ -8,7 +8,7 @@ one swipe apart. Free and open source, for macOS 26 or later on Apple silicon.
 - **Files.** Drop them on the notch, drag them out later. AirDrop or zip them on the way.
 - **Clipboard.** The last 200 things you copied, searchable. Passwords are skipped.
 - **Agents.** See what Claude Code and Codex are doing. Answer their questions, approve their plans
-  and commands, and jump to their window.
+  and commands, jump to their window, and see how much of your plan is left.
 - **Media, Calendar, Levels.** The song, the next meeting with its Join button, volume and brightness.
 
 No account, no analytics. Nothing you put in it leaves your Mac.
@@ -49,7 +49,7 @@ opencode, costs in dollars, and themes. On macOS 14 and 15 you stay on
 | Esc, or click elsewhere | Close |
 | ⌃⌥D | Open or close the deck from any app |
 | ⌃⌥V | Open Clipboard with search ready. Return copies the first match |
-| ⌃⌥A | Open Agents. 1, 2 and 3 answer the question on the page |
+| ⌃⌥A | Open Agents. The numbers answer the question on the page, the last one in your own words |
 | Space, Delete, ⌘A, ⌘Z in Files | Preview, remove, select all, undo remove |
 
 ## Cards and permissions
@@ -83,11 +83,24 @@ Codex, open `/hooks` once afterwards and trust them.
 waits up to 45 seconds for the notch, then asks in its window. If NotchDeck is closed, agents work as
 if it were not there.
 
-**What is sent where.** The hooks hand each event to the app over a socket file only your account can
-open. It is kept in memory and gone when the session ends.
+**How much is left.** Claude Code tells only its status line how much of a Pro or Max plan is used, so
+connecting takes that place if it is free, and shows nothing there. If you have a status line, it stays
+as it is. Settings > Agents can add this to it, and yours keeps working. Codex writes the numbers into its
+session file, which is read when a turn starts or ends. With an API key there is nothing to show.
 
-**Jumping to the window** finds the exact tab in iTerm2, Terminal, WezTerm, and kitty with remote
-control on. Other apps come to the front.
+**What is sent where.** The hooks hand each event to the app over a socket file only your account can
+open. It is kept in memory and gone when the session ends. The app never reads your login and asks no
+server.
+
+**Jumping to the window**
+
+| Where the agent runs | What comes forward |
+| --- | --- |
+| iTerm2, Terminal, WezTerm, kitty with remote control on | The exact tab |
+| Ghostty 1.4 | The exact tab. In 1.3, only if no other terminal is in the same folder |
+| tmux | The exact pane, in the terminal that shows the session now |
+| VS Code, Cursor | The window with the project |
+| Any other app | The app |
 
 ## Private APIs
 

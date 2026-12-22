@@ -5,6 +5,7 @@ import NotchCore
 ///   --selftest [folder]   drive the deck with simulated input, exit 0 when all pass
 ///   --soak <minutes>      use every card for a long time and watch memory
 ///   --agents <folder> <s> show a deck that allows what a real agent asks, see AgentCheck
+///   --update [quietly]    look for an update while another app is in front, see UpdateCheck
 enum Checks {
     static func runIfAsked() -> Bool {
         let arguments = CommandLine.arguments
@@ -18,6 +19,10 @@ enum Checks {
         }
         if let folder = folder(after: "--agents") {
             Task { exit(await AgentCheck(folder: folder, seconds: arguments.last.flatMap(Double.init) ?? 60).run() ? 0 : 1) }
+            return true
+        }
+        if arguments.contains("--update") {
+            Task { exit(await UpdateCheck().run() ? 0 : 1) }
             return true
         }
         if let index = arguments.firstIndex(of: "--soak") {

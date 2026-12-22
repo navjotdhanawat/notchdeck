@@ -127,4 +127,15 @@ scripts/check_extensibility.sh    # builds the example card of ADDING_A_CARD.md 
 The build signs with your "Apple Development" certificate if there is one, so macOS remembers
 permissions between builds.
 
-MIT licence.
+## Licence
+
+Copyright (C) 2026 Navjot Dhanawat. NotchDeck is free software under the
+[GNU General Public License, version 3](LICENSE), without any warranty. You may use, change and
+share it. If you share a changed version, share its source under the same licence.
+
+Version 1.0.0 and earlier were released under the MIT licence and stay under it.
+
+The licence gives no right to the NotchDeck name or icon as a brand. Give a changed version that you
+share its own name and icon.
+
+Want to help? See [CONTRIBUTING](CONTRIBUTING.md).

@@ -24,7 +24,7 @@ public nonisolated struct HookChange: Equatable, Sendable {
     let after: Data
 }
 
-public protocol AgentConnecting: Sendable {
+@MainActor public protocol AgentConnecting: Sendable {
     func connection(to agent: AgentKind) async -> AgentConnection
     func change(for agent: AgentKind, connecting: Bool) async throws -> HookChange
     /// Makes exactly the change that was shown, or none.

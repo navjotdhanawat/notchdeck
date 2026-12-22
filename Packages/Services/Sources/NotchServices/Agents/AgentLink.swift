@@ -11,7 +11,7 @@ public nonisolated enum AgentSignal: Sendable {
 }
 
 /// Where agents report to.
-public protocol AgentLink: AnyObject {
+@MainActor public protocol AgentLink: AnyObject {
     func start(_ receive: @escaping (AgentSignal) -> Void) async throws
     func stop()
     func answer(_ request: AgentRequest, _ decision: AgentDecision)

@@ -19,7 +19,7 @@ public nonisolated struct SourceApp: Equatable, Sendable, Codable {
 }
 
 /// The general pasteboard. Looking at `changeCount` and `types` does not read what was copied.
-public protocol PasteboardAccess {
+@MainActor public protocol PasteboardAccess {
     var changeCount: Int { get }
     var types: [String] { get }
     var frontApp: SourceApp? { get }

@@ -65,7 +65,7 @@ public nonisolated struct CardShortcut: Equatable, Sendable {
 /// One tool in the deck. See ADDING_A_CARD.md.
 ///
 /// Everything after `stop()` has a default, so a small card stays small.
-public protocol NotchCard: AnyObject, Observable {
+@MainActor public protocol NotchCard: AnyObject, Observable {
     associatedtype Compact: View
     associatedtype Expanded: View
     associatedtype Strip: View
@@ -139,7 +139,7 @@ public nonisolated struct DropZone: Identifiable, Equatable, Sendable {
 }
 
 /// A card that takes dropped files brings its own zones, so the shell never names it.
-public protocol FileDropReceiving: NotchCard {
+@MainActor public protocol FileDropReceiving: NotchCard {
     var dropZones: [DropZone] { get }
     func drop(_ files: [URL], on zone: DropZone.ID)
 }

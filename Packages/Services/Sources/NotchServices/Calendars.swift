@@ -43,7 +43,7 @@ public nonisolated struct CalendarEvent: Equatable, Sendable, Identifiable {
     }
 }
 
-public protocol CalendarAccess: AnyObject {
+@MainActor public protocol CalendarAccess: AnyObject {
     /// Without the ones that were declined or cancelled.
     func events(from start: Date, to end: Date) async -> [CalendarEvent]
     func calendars() async -> [CalendarInfo]

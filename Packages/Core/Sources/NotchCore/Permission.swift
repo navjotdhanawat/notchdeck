@@ -7,7 +7,7 @@ public nonisolated enum PermissionStatus: Equatable, Sendable {
 }
 
 /// One macOS permission. `status` never shows a prompt; `request` may.
-public protocol Permission {
+@MainActor public protocol Permission {
     /// As System Settings calls it, for example "Calendars".
     var name: String { get }
     /// What stops working without it, in one short sentence.

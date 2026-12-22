@@ -36,7 +36,7 @@ public nonisolated enum MediaCommand: Equatable, Sendable { case playPause, next
 public nonisolated enum MediaChange: Equatable, Sendable { case changed, quit }
 
 /// One music app. Everything but `changes` runs away from the main thread.
-public protocol MediaPlayer: AnyObject, Sendable {
+@MainActor public protocol MediaPlayer: AnyObject, Sendable {
     var app: SourceApp { get }
     var isRunning: Bool { get }
     /// `unavailable` while the app is not open. Shows a prompt only when `asking`.

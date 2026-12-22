@@ -11,7 +11,7 @@ version=${1:?Which version? For example: scripts/release.sh 1.0.0}
 grep -q "shortVersionString=\"$version\"" "$root/appcast.xml" && { echo "$version is in appcast.xml already."; exit 1; }
 
 app=$(VERSION=$version "$root/scripts/build.sh" --public | tail -1)
-"$app/Contents/MacOS/NotchDeck" --selftest | grep -E "^FAIL" && { echo "The self-test failed."; exit 1; }
+results=$("$app/Contents/MacOS/NotchDeck" --selftest) || { grep "^FAIL" <<< "$results"; echo "The self-test failed."; exit 1; }
 build=$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")
 minimum=$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")
 

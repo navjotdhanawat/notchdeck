@@ -1,7 +1,7 @@
 import AppKit
 
 /// Brings the window an agent runs in to the front.
-public protocol SessionOpening {
+@MainActor public protocol SessionOpening {
     func open(_ place: SessionPlace) async -> Bool
 }
 

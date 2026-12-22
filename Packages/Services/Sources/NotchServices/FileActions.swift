@@ -2,7 +2,7 @@ import AppKit
 import QuickLookThumbnailing
 import QuickLookUI
 
-public protocol FileSharing {
+@MainActor public protocol FileSharing {
     /// Opens the system's AirDrop window. False when AirDrop cannot take these files.
     func airDrop(_ files: [URL]) -> Bool
 }
@@ -16,7 +16,7 @@ public final class SystemFileSharing: FileSharing {
     }
 }
 
-public protocol FilePreviewing {
+@MainActor public protocol FilePreviewing {
     func preview(_ files: [URL])
     func reveal(_ files: [URL])
     func open(_ files: [URL])

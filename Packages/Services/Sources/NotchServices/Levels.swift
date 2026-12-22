@@ -16,7 +16,7 @@ public nonisolated struct Volume: Equatable, Sendable {
 }
 
 /// The volume of whatever plays the Mac's sound.
-public protocol VolumeControlling: AnyObject {
+@MainActor public protocol VolumeControlling: AnyObject {
     /// `nil` when the output has no volume of its own, like many HDMI displays.
     var volume: Volume? { get }
     func setLevel(_ level: Double)
@@ -27,7 +27,7 @@ public protocol VolumeControlling: AnyObject {
 }
 
 /// Brightness of the built-in display. macOS has no public way to read it.
-public protocol BrightnessControlling: AnyObject {
+@MainActor public protocol BrightnessControlling: AnyObject {
     /// 0 to 1, or `nil` when it cannot be read on this Mac.
     var level: Double? { get }
     func setLevel(_ level: Double)

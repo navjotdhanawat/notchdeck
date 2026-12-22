@@ -13,21 +13,21 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | A1 | Unit tests on this Mac (Xcode 27) | All pass | pass, 125 tests |
 | A2 | Unit tests and public build on GitHub (Xcode 26) | The check is green | pass, after a fix: Xcode 26 needs main-actor isolation written out |
 | A3 | Self-test of the signed release build | No FAIL, exit 0 | pass, 81 checks |
-| A4 | Extensibility | A new card works without touching the shell | todo |
+| A4 | Extensibility | A new card works without touching the shell | pass |
 | **B** | **Long use** | | |
-| B1 | 30 minutes of constant use | No crash, lowest memory grows by less than 5 MB in the second half | todo |
-| B2 | Idle for a minute, installed app | Under 1% CPU | todo |
+| B1 | 30 minutes of constant use | No crash, lowest memory grows by less than 5 MB in the second half | pass: 657 rounds, 174.5 to 178.0 MB in the second half, the app’s own data 24.2 to 24.8 MB. A little of it does grow: SwiftUI keeps small observers for every page shown, about 20 kB per opening |
+| B2 | Idle for a minute, installed app | Under 1% CPU | pass, 0.16% and 24 MB |
 | **C** | **Installed app** | | |
-| C1 | Starts from Applications with saved data | Runs, clips and settings are still there | todo |
-| C2 | A second copy | Quits by itself | todo |
+| C1 | Starts from Applications with saved data | Runs, clips and settings are still there | pass |
+| C2 | A second copy | Quits by itself | pass |
 | **D** | **Agents, against the installed app** | | |
-| D1 | Claude Code: session, permission, end | The real app receives every event and an answer reaches Claude Code | todo |
-| D2 | Claude Code with the app closed | Works as if NotchDeck were not there | todo |
-| D3 | Codex | Hooks are accepted, events arrive | pass, after a fix: Codex 0.147 skips async hooks, so only the end of a session arrived. Tried with the real Codex in its terminal interface and a stand-in model: all events arrive, a permission is answered from outside. Without the app Codex asks by itself |
+| D1 | Claude Code: session, permission, end | The real app receives every event and an answer reaches Claude Code | pass with `--agents`: the release build in a test folder, a real Claude Code, and a simulated click on Allow. The command ran |
+| D2 | Claude Code with the app closed | Works as if NotchDeck were not there | pass, also for Codex |
+| D3 | Codex | Hooks are accepted, events arrive | pass, after a fix: Codex 0.147 skips async hooks, so only the end of a session arrived. Tried with the real Codex in its terminal interface and a stand-in model: all events arrive, a permission is answered by a click on Allow in the deck. Without the app Codex asks by itself |
 | D4 | Connect and disconnect on copies of real settings | Other hooks stay byte for byte, old NotchDeck hooks go | pass, on copies of real files |
 | **E** | **Getting it** | | |
 | E1 | `release.sh` with a throwaway key | DMG, feed and cask agree in version, size, checksum | pass, in a copy |
-| E2 | `install.sh` from a local server | Installs over an older copy, app is valid | todo |
+| E2 | `install.sh` from a local server | Installs over an older copy, app is valid | pass: replaced 0.3.1, quit the running copy, and stopped on a pretended macOS 15.6 |
 | E3 | Update of the published 0.3.1 through Sparkle | 0.3.1 becomes 1.0.0 and runs | pass, a copy of 0.3.1 with the throwaway key in place of the real one became 1.0.0 and passes the self-test |
 | E4 | A changed download | Sparkle refuses it | pass, “improperly signed” |
 | E5 | The feed on macOS 14 and 15 | Offers 0.3.1, not 1.0.0 | pass, tried with a feed that needs a newer macOS than this one |

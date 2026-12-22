@@ -15,7 +15,7 @@ Status: `todo`, `doing`, `done`. Stories are in [docs/STORIES.md](docs/STORIES.m
 | 5 | Media | Music controlled for real. Spotify as far as possible without it installed. | done, real player to be tried |
 | 6 | Levels | Live info and sliders. Reason for keeping the system display recorded. | done |
 | 7 | Calendar | Events, countdown, Join links. | done, real calendars to be tried |
-| 8 | Release | In /Applications, 30-minute soak, extensibility test, docs. | doing |
+| 8 | Release | In /Applications, 30-minute soak, extensibility test, docs. | done |
 
 The owner approved the look on 2026-12-21.
 After each milestone: `improve-architecture`, then `improve-loop`, then the next one.

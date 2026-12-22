@@ -22,7 +22,7 @@ public final class AgentsCard: NotchCard {
         if let flash { return LiveInfo(style: .below, urgency: 90, label: flash.label, opensPage: current != nil) }
         if let current { return LiveInfo(urgency: 80, label: "\(name(of: current)) asks for you", opensPage: true) }
         // Quieter than a song's countdown to a meeting, louder than the song.
-        return board.working > 0 ? LiveInfo(urgency: 20, label: "\(board.working) agents working") : nil
+        return board.working > 0 ? LiveInfo(urgency: 20, label: board.working == 1 ? "1 agent working" : "\(board.working) agents working") : nil
     }
 
     struct Flash: Equatable { let icon: String, name: String, text: String; var label: String { "\(name): \(text)" } }

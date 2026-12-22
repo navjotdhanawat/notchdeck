@@ -15,7 +15,7 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | A3 | Self-test of the signed release build | No FAIL, exit 0 | pass, 88 checks |
 | A4 | Extensibility | A new card works without touching the shell | pass |
 | **B** | **Long use** | | |
-| B1 | 30 minutes of constant use | No crash, lowest memory grows by less than 5 MB in the second half | todo again: the deck’s glass and layout changed since. Before that pass: 657 rounds, 174.5 to 178.0 MB in the second half, the app’s own data 24.2 to 24.8 MB. A little of it does grow: SwiftUI keeps small observers for every page shown, about 20 kB per opening |
+| B1 | 30 minutes of constant use | No crash, lowest memory grows by less than 5 MB in the second half | not finished for 1.0.0: released after 28 of 30 minutes without a crash, at 161.9 MB. An earlier build passed: 657 rounds, 174.5 to 178.0 MB in the second half, the app’s own data 24.2 to 24.8 MB. A little of it does grow: SwiftUI keeps small observers for every page shown, about 20 kB per opening |
 | B2 | Idle for a minute, installed app | Under 1% CPU | pass, 0.16% and 24 MB |
 | **C** | **Installed app** | | |
 | C1 | Starts from Applications with saved data | Runs, clips and settings are still there | pass |

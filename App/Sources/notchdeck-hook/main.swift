@@ -40,7 +40,8 @@ func agentProcess() -> (pid: pid_t, tty: String?) {
 }
 
 // Only what says which window this is. An environment often holds secrets.
-let wanted = ["__CFBundleIdentifier", "TERM_PROGRAM", "ITERM_SESSION_ID", "WEZTERM_PANE", "WEZTERM_UNIX_SOCKET", "KITTY_WINDOW_ID", "KITTY_LISTEN_ON"]
+let wanted = ["__CFBundleIdentifier", "TERM_PROGRAM", "ITERM_SESSION_ID", "WEZTERM_PANE", "WEZTERM_UNIX_SOCKET", "KITTY_WINDOW_ID", "KITTY_LISTEN_ON",
+              "TMUX", "TMUX_PANE"]
 let process = agentProcess()
 var header: [String: Any] = ["agent": agent, "waits": waits, "length": input.count, "pid": Int(process.pid),
                              "env": environment.filter { wanted.contains($0.key) }]

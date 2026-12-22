@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import NotchServices
 
@@ -24,7 +24,7 @@ struct AgentFormatTests {
     @Test func eventsCarryTheSessionAndItsPlace() throws {
         let found = try #require(message(["hook_event_name": "UserPromptSubmit", "prompt": "Fix the login"]))
         #expect(found.event == .prompted("Fix the login") && found.session == "s1" && found.folder == "/work/shop" && found.process == 42)
-        #expect(found.place == SessionPlace(bundleID: "com.apple.Terminal", tty: "ttys003", variables: ["TERM_PROGRAM": "x"]))
+        #expect(found.place == SessionPlace(bundleID: "com.apple.Terminal", tty: "ttys003", variables: ["TERM_PROGRAM": "x"], folder: "/work/shop"))
         #expect(message(["hook_event_name": "Stop", "last_assistant_message": "Done."])?.event == .finished("Done.", running: []))
         // As Claude Code 2.1.353 sends it.
         #expect(message(["hook_event_name": "Stop", "last_assistant_message": "Started.", "session_crons": [["id": "c", "prompt": "x"]], "background_tasks": [
@@ -129,11 +129,69 @@ struct SessionOpenerTests {
     let app = URL(filePath: "/Applications/Some.app")
     @Test func valuesAreCheckedAndNeverPartOfAScript() {
         let good = SystemSessionOpener.step(for: SessionPlace(bundleID: "com.googlecode.iterm2", variables: ["ITERM_SESSION_ID": "w0t1p0:AB-12"]), app: app)
-        #expect(good?.arguments.last == "AB-12" && good?.arguments[1].contains("AB-12") == false)
+        #expect(good?.arguments.suffix(2) == ["AB-12", ""] && good?.arguments[1].contains("AB-12") == false)
         #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.googlecode.iterm2", variables: ["ITERM_SESSION_ID": "x\" & quit"]), app: app) == nil)
         #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.apple.Terminal", tty: "ttys003"), app: app)?.arguments.last == "/dev/ttys003")
         #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.github.wez.wezterm", variables: ["WEZTERM_PANE": "7"]), app: app)?.arguments == ["cli", "activate-pane", "--pane-id", "7"])
-        #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.mitchellh.ghostty"), app: app) == nil)
+        #expect(SystemSessionOpener.step(for: SessionPlace(bundleID: "com.mitchellh.ghostty", tty: "ttys3\" & quit"), app: app) == nil)
+        let ghostty = SystemSessionOpener.step(for: SessionPlace(bundleID: "com.mitchellh.ghostty", tty: "ttys004", folder: "/work/a\"b"), app: app)
+        #expect(ghostty?.arguments.suffix(2) == ["/dev/ttys004", "/work/a\"b"] && ghostty?.arguments[1].contains("ttys004") == false)
+    }
+
+    /// The scripts of terminals that are here. A script for one that is not cannot be compiled.
+    @Test(arguments: ["com.googlecode.iterm2", "com.apple.Terminal", "com.mitchellh.ghostty"]) func scriptsCompile(_ terminal: String) async throws {
+        guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: terminal) != nil else { return }
+        let step = try #require(SystemSessionOpener.step(for: SessionPlace(bundleID: terminal, tty: "ttys999"), app: app))
+        let out = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).scpt")
+        defer { try? FileManager.default.removeItem(at: out) }
+        #expect(await Subprocess.output("/usr/bin/osacompile", ["-o", out.path, "-e", step.arguments[1]], timeout: .seconds(20)) != nil)
+    }
+}
+
+struct TmuxTests {
+    @Test func theAddressIsChecked() {
+        func address(_ tmux: String, _ pane: String) -> String? { Tmux.address(SessionPlace(variables: ["TMUX": tmux, "TMUX_PANE": pane])).map { "\($0.socket) \($0.pane)" } }
+        #expect(address("/private/tmp/tmux-501/default,3259,0", "%5") == "/private/tmp/tmux-501/default %5")
+        #expect(address("-oops,1,0", "%5") == nil && address("/tmp/x,1,0", "%5;kill-server") == nil)
+        #expect(Tmux.address(SessionPlace()) == nil)
+    }
+
+    @Test func whoLooksAtTheSessionComesFirst() {
+        let clients = Tmux.clients("300 11 /dev/ttys001 $1\n100 12 /dev/ttys002 $2\n200 13 /dev/ttys003 $2\nnonsense\n")
+        #expect(clients.count == 3)
+        #expect(Tmux.best(clients, for: "$2")?.process == 13)
+        #expect(Tmux.best(clients, for: "$9")?.process == 11, "nobody shows it, so the one used last turns to it")
+        #expect(Tmux.best([], for: "$1") == nil)
+    }
+
+    @Test func parentsAreFoundAlsoForRootsProcesses() {
+        #expect(Tmux.parent(of: getpid()) == getppid())
+        #expect(Tmux.parent(of: 1) == 0, "launchd belongs to root, as login does")
+        #expect(Tmux.parent(of: 999_999) == nil)
+    }
+}
+
+struct EditorWindowsTests {
+    @Test func theWindowAroundTheSessionIsFound() async throws {
+        let support = FileManager.default.temporaryDirectory.appending(path: "editor-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: support) }
+        let storage = support.appending(path: "Code/User/globalStorage/storage.json"), workspace = support.appending(path: "all.code-workspace")
+        try FileManager.default.createDirectory(at: storage.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(#"{"folders": [{"path": "api"}, {"path": "/work/lib"}]}"#.utf8).write(to: workspace)
+        let open: [String: Any] = ["backupWorkspaces": [
+            "folders": [["folderUri": "file:///work/my%20shop"], ["folderUri": "file:///work"], ["folderUri": "vscode-remote://ssh/work/my%20shop/src", "remoteAuthority": "ssh"]],
+            "workspaces": [["id": "1", "configURIPath": workspace.absoluteString]], "emptyWindows": []]]
+        try JSONSerialization.data(withJSONObject: open).write(to: storage)
+        func find(_ folder: String, in app: String = "com.microsoft.VSCode") async -> String? {
+            await EditorWindows.project(of: SessionPlace(bundleID: app, folder: folder), support: support)?.path
+        }
+        #expect(await find("/work/my shop/src") == "/work/my shop")
+        #expect(await find("/work/my shopping") == "/work", "a name that only starts the same is another folder")
+        #expect(await find("/work/lib/a") == workspace.path)
+        #expect(await find(support.path + "/api/b") == workspace.path)
+        #expect(await find("/elsewhere") == nil)
+        #expect(await find("/work/my shop", in: "com.apple.Terminal") == nil)
+        #expect(await find("/work/my shop", in: "com.todesktop.230313mzl4w4u92") == nil, "Cursor is not here")
     }
 }
 

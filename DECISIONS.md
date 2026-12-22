@@ -159,3 +159,6 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     were off and hidden in Settings, so nobody would have found them.
 71. **"Something else" is always the last choice.** Claude Code leaves it out of the options it sends and
     expects the asker to add it. The text goes back as the answer itself.
+72. **An offered update goes on top of other windows.** Sparkle opens it behind the app in front when the
+    app has no Dock icon, and the update from 1.0.0 went unseen that way. It takes the keyboard only when
+    the owner asked for the check. `--update quietly` tests it against the real feed, on a visible screen.

@@ -18,7 +18,7 @@ struct CardChecks {
         shell.start()
         defer { registry.stopCards(); shell.stop() }
         guard let deck = shell.decks.first(where: { $0.model.geometry.hasNotch }) ?? shell.decks.first else { return }
-        report.context = { "page \(deck.model.page), phases \(registry.cards.map { "\($0.id.rawValue): \(registry.phase(of: $0.id))" })" }
+        report.context = { "\(deck.model.phase), last closed by: \(deck.closeReason), page \(deck.model.page), phases \(registry.cards.map { "\($0.id.rawValue): \(registry.phase(of: $0.id))" })" }
         report.check("cards without permissions start by themselves", await until { registry.phase(of: "files") == .running })
         await files(deck, demo: demo)
         await clipboard(deck, demo: demo)

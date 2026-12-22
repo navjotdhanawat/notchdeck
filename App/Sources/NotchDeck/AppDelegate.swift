@@ -31,10 +31,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func start(storage: URL) {
         let registry = CardRegistry(cards: CardCatalog.cards(storage: storage), storedIn: storage)
-        let shell = DeckShell(registry: registry, haptics: TrackpadHaptics.make())
+        let shell = DeckShell(registry: registry, showsOnExternalDisplays: ExternalDisplays.isOn, haptics: TrackpadHaptics.make())
         let updater = Updater()
         let settings = SettingsWindow(registry: registry, switches: [
             SettingSwitch("Open at login", isOn: { LoginItem.isOn }, set: LoginItem.set),
+            SettingSwitch("Show on external displays", isOn: { ExternalDisplays.isOn }) { [weak shell] on in
+                shell?.showsOnExternalDisplays = on
+                return ExternalDisplays.set(on)
+            },
             SettingSwitch("Haptic feedback on the trackpad", isOn: { TrackpadHaptics.isOn }, set: TrackpadHaptics.set),
             SettingSwitch("Check for updates every day", isOn: { updater.checksDaily }, set: updater.setChecksDaily),
         ])

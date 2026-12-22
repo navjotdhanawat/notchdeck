@@ -2,10 +2,14 @@ import AppKit
 import NotchCore
 import NotchDesign
 
-/// Keeps one deck on every display, through plugging in, waking and full screen.
+/// Keeps one deck on every display, or only on the built-in one, through plugging in, waking and full screen.
 public final class DeckShell {
     public private(set) var decks: [DeckController] = []
     public var openSettings: () -> Void = {} { didSet { for deck in decks { deck.model.openSettings = openSettings } } }
+
+    /// Whether displays that are plugged in get a deck too.
+    public var showsOnExternalDisplays: Bool { didSet { if isRunning, showsOnExternalDisplays != oldValue { rebuild() } } }
+    private var isRunning = false
 
     private let registry: CardRegistry
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
@@ -14,13 +18,15 @@ public final class DeckShell {
     private let followsPointer: Bool
     private let haptics: Haptics
 
-    public init(registry: CardRegistry, followsPointer: Bool = true, haptics: Haptics = .none) {
+    public init(registry: CardRegistry, showsOnExternalDisplays: Bool = true, followsPointer: Bool = true, haptics: Haptics = .none) {
+        self.showsOnExternalDisplays = showsOnExternalDisplays
         self.registry = registry
         self.followsPointer = followsPointer
         self.haptics = haptics
     }
 
     public func start() {
+        isRunning = true
         rebuild()
         let workspace = NSWorkspace.shared.notificationCenter
         observe(.default, NSApplication.didChangeScreenParametersNotification) { $0.rebuild() }
@@ -35,6 +41,7 @@ public final class DeckShell {
     }
 
     public func stop() {
+        isRunning = false
         for (center, observer) in observers { center.removeObserver(observer) }
         observers = []
         for deck in decks { deck.remove() }
@@ -65,7 +72,7 @@ public final class DeckShell {
     // MARK: Displays
 
     private func rebuild() {
-        let screens = NSScreen.screens
+        let screens = Self.shown(NSScreen.screens, onExternal: showsOnExternalDisplays) { CGDisplayIsBuiltin($0.displayID) != 0 }
         var kept: [DeckController] = []
         for screen in screens {
             if let deck = decks.first(where: { $0.displayID == screen.displayID && $0.screenFrame == screen.frame
@@ -81,6 +88,14 @@ public final class DeckShell {
         for deck in decks where !kept.contains(where: { $0 === deck }) { deck.remove() }
         decks = kept
         hidePillsInFullScreen()
+    }
+
+    /// With the lid closed, or on a Mac without a display of its own, there is no built-in one. The deck
+    /// then stays on the main display, or it could not be reached at all.
+    nonisolated static func shown<Display>(_ all: [Display], onExternal: Bool, isBuiltIn: (Display) -> Bool) -> [Display] {
+        if onExternal { return all }
+        let builtIn = all.filter(isBuiltIn)
+        return builtIn.isEmpty ? Array(all.prefix(1)) : builtIn
     }
 
     /// A notch is always there. A pill would float over a film, so it hides.

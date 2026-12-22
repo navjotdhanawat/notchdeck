@@ -51,6 +51,14 @@ struct GeometryTests {
         #expect(NotchGeometry(screenWidth: 100, left: CGRect(x: 0, y: 0, width: 60, height: 9), right: CGRect(x: 60, y: 0, width: 60, height: 9), topInset: 9) == .pill)
     }
 
+    @Test func externalDisplaysCanBeLeftOut() {
+        func shown(_ all: [String], _ onExternal: Bool) -> [String] { DeckShell.shown(all, onExternal: onExternal) { $0 == "built-in" } }
+        #expect(shown(["monitor", "built-in"], true) == ["monitor", "built-in"])
+        #expect(shown(["monitor", "built-in"], false) == ["built-in"])
+        #expect(shown(["main", "second"], false) == ["main"], "with the lid closed there is still one")
+        #expect(shown([], false).isEmpty)
+    }
+
     @Test func fullScreenIsAWindowOfTheDisplaysSize() {
         let display = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
         #expect(FullScreen.covers(display, windows: [CGRect(x: 0, y: 0, width: 10, height: 10), display]))

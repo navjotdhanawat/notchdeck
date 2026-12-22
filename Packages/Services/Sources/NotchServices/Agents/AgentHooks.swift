@@ -5,6 +5,8 @@ public nonisolated enum AgentConnection: Equatable, Sendable {
     case notInstalled
     case notConnected
     case connected
+    /// Everything but how much of the subscription is left.
+    case connectedWithoutLimits
     /// Connected by another version, or from another place on disk.
     case outdated
     /// The settings file cannot be used, and why.
@@ -26,7 +28,9 @@ public nonisolated struct HookChange: Equatable, Sendable {
 
 @MainActor public protocol AgentConnecting: Sendable {
     func connection(to agent: AgentKind) async -> AgentConnection
-    func change(for agent: AgentKind, connecting: Bool) async throws -> HookChange
+    /// - Parameter limits: whether Claude Code should also report how much of the subscription is left, which
+    ///   takes its status line. `nil` adds that only where there is no status line, and otherwise changes nothing about it.
+    func change(for agent: AgentKind, connecting: Bool, limits: Bool?) async throws -> HookChange
     /// Makes exactly the change that was shown, or none.
     func apply(_ change: HookChange) async throws
 }
@@ -38,7 +42,7 @@ public nonisolated struct SystemAgentHooks: AgentConnecting, Sendable {
             switch self {
             case .changedMeanwhile: "The file changed in the meantime. Look at the change again."
             case .notInApplications: "Move NotchDeck to the Applications folder first."
-            case .unexpected: "The file has hooks in a form NotchDeck does not know."
+            case .unexpected: "The file has hooks or a status line in a form NotchDeck does not know."
             }
         }
     }
@@ -72,13 +76,14 @@ public nonisolated struct SystemAgentHooks: AgentConnecting, Sendable {
             if found.isEmpty { return .notConnected }
             let wanted = events(agent).map { "\($0.name) \(command(agent, asks: $0.asks))" }
             // Interrupt depends on the version, so it does not count either way.
-            return Set(found.map { "\($0.event) \($0.command)" }.filter { !$0.hasPrefix("Interrupt ") }) == Set(wanted) ? .connected : .outdated
+            guard Set(found.map { "\($0.event) \($0.command)" }.filter { !$0.hasPrefix("Interrupt ") }) == Set(wanted) else { return .outdated }
+            return agent == .claude && !StatusLine.isOurs(root["statusLine"]) ? .connectedWithoutLimits : .connected
         } catch {
             return .blocked("\(file(agent).lastPathComponent) is not valid JSON, so NotchDeck leaves it alone.")
         }
     }
 
-    @concurrent public func change(for agent: AgentKind, connecting: Bool) async throws -> HookChange {
+    @concurrent public func change(for agent: AgentKind, connecting: Bool, limits: Bool?) async throws -> HookChange {
         if connecting, helper.contains("/AppTranslocation/") || helper.hasPrefix("/Volumes/") { throw Failure.notInApplications }
         let before = try read(agent)
         var root = try before.map { try JSONText($0) } ?? .object([])
@@ -99,6 +104,14 @@ public nonisolated struct SystemAgentHooks: AgentConnecting, Sendable {
             }
         }
         root["hooks"] = hooks == .object([]) ? nil : hooks
+        if agent == .claude {
+            let had = StatusLine.isOurs(root["statusLine"])
+            if had { root["statusLine"] = StatusLine.without(root["statusLine"]) }
+            if connecting, limits ?? (had || root["statusLine"] == nil) {
+                guard let line = StatusLine.with(root["statusLine"], helper: quotedHelper) else { throw Failure.unexpected }
+                root["statusLine"] = line
+            }
+        }
         let old = before.map { String(decoding: $0, as: UTF8.self) } ?? ""
         let text = root.written(indent: Self.indent(of: old)) + (before == nil || old.hasSuffix("\n") ? "\n" : "")
         return HookChange(agent: agent, file: file(agent), isConnecting: connecting, removesOldNotchDeck: hadOld,
@@ -140,9 +153,11 @@ public nonisolated struct SystemAgentHooks: AgentConnecting, Sendable {
         return (both + (agent == .claude ? ["PostToolUseFailure", "Notification", "StopFailure"] : [])).map { ($0, false) } + [("PermissionRequest", true)]
     }
 
+    private var quotedHelper: String { "'" + helper.replacing("'", with: "'\\''") + "'" }
+
     /// Does nothing, and says nothing, once the app was deleted.
     private func command(_ agent: AgentKind, asks: Bool) -> String {
-        let path = "'" + helper.replacing("'", with: "'\\''") + "'"
+        let path = quotedHelper
         return "[ ! -x \(path) ] || \(path) \(agent.rawValue)" + (asks ? " ask" : "")
     }
 

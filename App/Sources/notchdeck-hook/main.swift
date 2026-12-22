@@ -1,14 +1,29 @@
-// notchdeck-hook <claude|codex> [ask]
+// notchdeck-hook <claude|codex> [ask | limits [pass]]
 //
 // Agents run this for each event. It hands the event to NotchDeck and ends. With "ask" it waits for
 // an answer and prints it. If the app is not running it prints nothing and the agent carries on as
 // if it were not there. It never fails, because a failure would show up in the agent.
+//
+// With "limits" it runs as Claude Code's status line. Of all that gets, it hands over how much of the
+// subscription is used, and nothing else. It prints nothing, or with "pass" its input unchanged, for
+// the status line that was there before.
 import Foundation
 
 signal(SIGPIPE, SIG_IGN)
 let arguments = CommandLine.arguments.dropFirst()
-let input = FileHandle.standardInput.readDataToEndOfFile()
+var input = FileHandle.standardInput.readDataToEndOfFile()
+let isLimits = arguments.contains("limits")
+if isLimits, arguments.contains("pass") {
+    // First, and closed at once: the other status line waits for the end of its input.
+    try? FileHandle.standardOutput.write(contentsOf: input)
+    close(STDOUT_FILENO)
+}
 guard let agent = arguments.first else { exit(0) }
+if isLimits {
+    guard let all = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any], let limits = all["rate_limits"] as? [String: Any],
+          let small = try? JSONSerialization.data(withJSONObject: ["rate_limits": limits]) else { exit(0) }
+    input = small
+}
 let waits = arguments.contains("ask")
 let environment = ProcessInfo.processInfo.environment
 
@@ -46,6 +61,7 @@ let process = agentProcess()
 var header: [String: Any] = ["agent": agent, "waits": waits, "length": input.count, "pid": Int(process.pid),
                              "env": environment.filter { wanted.contains($0.key) }]
 header["tty"] = process.tty
+if isLimits { header = ["agent": agent, "waits": false, "length": input.count, "limits": true] }
 guard var message = try? JSONSerialization.data(withJSONObject: header) else { exit(0) }
 message.append(UInt8(ascii: "\n"))
 message.append(input)
@@ -64,7 +80,8 @@ guard sent else { exit(0) }
 if !waits {
     // The app hangs up once it has read the message. Leaving earlier can lose it, because the system
     // may report the connection as gone before its content. An app that hangs must not hold up the agent.
-    var limit = timeval(tv_sec: 2, tv_usec: 0), byte: UInt8 = 0
+    // Nor may it hold up a status line, where the next one says the same again.
+    var limit = isLimits ? timeval(tv_sec: 0, tv_usec: 300_000) : timeval(tv_sec: 2, tv_usec: 0), byte: UInt8 = 0
     setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
     _ = read(socket, &byte, 1)
     exit(0)

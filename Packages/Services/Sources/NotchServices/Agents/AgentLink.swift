@@ -8,6 +8,7 @@ public nonisolated enum AgentSignal: Sendable {
     case withdrawn(AgentRequest.ID)
     /// The agent's process ended, with or without saying goodbye.
     case processEnded(pid_t)
+    case limits(AgentKind, [AgentLimit])
 }
 
 /// Where agents report to.
@@ -29,6 +30,7 @@ public final class SocketAgentLink: AgentLink {
         }
     }
     private nonisolated struct Packet: Sendable { let id: UUID, header: Data, payload: Data, waits: Bool }
+    private nonisolated struct Reading: Sendable { var message: AgentMessage?, limits: (agent: AgentKind, all: [AgentLimit])? }
     private nonisolated static let largest = 32 << 20
 
     private let path: String
@@ -61,8 +63,9 @@ public final class SocketAgentLink: AgentLink {
         // One at a time, so messages keep their order while the reading happens off the main thread.
         reader = Task { [weak self] in
             for await packet in stream {
-                let message = await Self.read(packet)
-                self?.deliver(message, packet)
+                let reading = await Self.read(packet)
+                if let limits = reading.limits { self?.receive?(.limits(limits.agent, limits.all)) }
+                self?.deliver(reading.message, packet)
             }
         }
         listener.newConnectionHandler = { [weak self] connection in MainActor.assumeIsolated { self?.accept(connection) } }
@@ -149,8 +152,16 @@ public final class SocketAgentLink: AgentLink {
         return Packet(id: id, header: Data(all[..<end]), payload: Data(all[(end + 1)...].prefix(length)), waits: head["waits"] as? Bool ?? false)
     }
 
-    @concurrent private nonisolated static func read(_ packet: Packet) async -> AgentMessage? {
-        AgentFormat.message(id: packet.id, header: packet.header, payload: packet.payload)
+    @concurrent private nonisolated static func read(_ packet: Packet) async -> Reading {
+        let head = (try? JSONSerialization.jsonObject(with: packet.header)) as? [String: Any]
+        if head?["limits"] as? Bool == true {
+            let found = LimitFormat.claude(packet.payload)
+            return Reading(limits: found.isEmpty ? nil : (.claude, found))
+        }
+        var reading = Reading(message: AgentFormat.message(id: packet.id, header: packet.header, payload: packet.payload))
+        if reading.message?.agent == .codex, let file = LimitFormat.codexFile(packet.payload),
+           let found = LimitFormat.end(of: file).flatMap(LimitFormat.codex) { reading.limits = (.codex, found) }
+        return reading
     }
 
     private func deliver(_ message: AgentMessage?, _ packet: Packet) {

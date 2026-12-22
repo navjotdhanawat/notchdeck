@@ -235,7 +235,7 @@ struct AgentHooksTests {
         try put(mine, at: settings)
         try FileManager.default.setAttributes([.posixPermissions: 0o640], ofItemAtPath: settings.path)
         #expect(await hooks().connection(to: .claude) == .notConnected)
-        let change = try await hooks().change(for: .claude, connecting: true)
+        let change = try await hooks().change(for: .claude, connecting: true, limits: nil)
         #expect(try String(contentsOf: settings, encoding: .utf8) == mine, "looking changes nothing")
         // A comma after the last old entry is the only line of theirs that is touched.
         #expect(change.lines.filter { $0.kind == .removed }.count <= 2)
@@ -244,7 +244,7 @@ struct AgentHooksTests {
         let text = try String(contentsOf: settings, encoding: .utf8)
         #expect(text.contains(#"say \u0022done\u0022 \/ ok"#) && text.contains("1.50") && text.contains("Interrupt"))
         #expect(try FileManager.default.attributesOfItem(atPath: settings.path)[.posixPermissions] as? Int == 0o640)
-        try await hooks().apply(try await hooks().change(for: .claude, connecting: false))
+        try await hooks().apply(try await hooks().change(for: .claude, connecting: false, limits: nil))
         #expect(try String(contentsOf: settings, encoding: .utf8) == mine)
         #expect(try FileManager.default.contentsOfDirectory(atPath: home.appending(path: "backups").path).count == 2)
     }
@@ -252,7 +252,7 @@ struct AgentHooksTests {
     /// Codex 0.147 leaves out every hook marked async, so nothing but the end of a session arrived.
     @Test func codexGetsNoAsyncHooks() async throws {
         try put("{}", at: codex)
-        try await hooks().apply(hooks().change(for: .codex, connecting: true))
+        try await hooks().apply(hooks().change(for: .codex, connecting: true, limits: nil))
         let text = try String(contentsOf: codex, encoding: .utf8)
         #expect(!text.contains("async") && text.contains("SessionStart") && text.contains("PermissionRequest"))
     }
@@ -260,8 +260,8 @@ struct AgentHooksTests {
     @Test func connectingTwiceChangesNothing() async throws {
         defer { try? FileManager.default.removeItem(at: home) }
         try put("{}", at: settings)
-        try await hooks().apply(try await hooks().change(for: .claude, connecting: true))
-        #expect(try await hooks().change(for: .claude, connecting: true).lines.isEmpty)
+        try await hooks().apply(try await hooks().change(for: .claude, connecting: true, limits: nil))
+        #expect(try await hooks().change(for: .claude, connecting: true, limits: nil).lines.isEmpty)
         #expect(await hooks("/Applications/Other/notchdeck-hook").connection(to: .claude) == .outdated)
     }
 
@@ -269,17 +269,17 @@ struct AgentHooksTests {
         defer { try? FileManager.default.removeItem(at: home) }
         try put("{}", at: settings)
         for version in [[2, 1, 334], nil] {
-            let change = try await hooks(version: version).change(for: .claude, connecting: true)
+            let change = try await hooks(version: version).change(for: .claude, connecting: true, limits: nil)
             #expect(!change.lines.contains { $0.text.contains("Interrupt") })
         }
-        try await hooks(version: nil).apply(try await hooks(version: nil).change(for: .claude, connecting: true))
+        try await hooks(version: nil).apply(try await hooks(version: nil).change(for: .claude, connecting: true, limits: nil))
         #expect(await hooks().connection(to: .claude) == .connected)
     }
 
     @Test func hooksOfTheOldNotchDeckAreReplaced() async throws {
         defer { try? FileManager.default.removeItem(at: home) }
         try put(#"{"hooks":{"Stop":[{"matcher":"*","hooks":[{"type":"command","command":"\"/x/notch-bridge\" --agent codex Stop"},{"type":"command","command":"mine"}]}],"PreToolUse":[{"matcher":"*","hooks":[{"type":"command","command":"\"/x/notch-bridge\" --agent codex PreToolUse"}]}]}}"#, at: codex)
-        let change = try await hooks().change(for: .codex, connecting: true)
+        let change = try await hooks().change(for: .codex, connecting: true, limits: nil)
         #expect(change.removesOldNotchDeck)
         try await hooks().apply(change)
         let text = try String(contentsOf: codex, encoding: .utf8)
@@ -290,12 +290,12 @@ struct AgentHooksTests {
         defer { try? FileManager.default.removeItem(at: home) }
         #expect(await hooks().connection(to: .claude) == .notInstalled)
         try put(mine, at: settings)
-        let change = try await hooks().change(for: .claude, connecting: true)
+        let change = try await hooks().change(for: .claude, connecting: true, limits: nil)
         try put(#"{"model": "haiku"}"#, at: settings)
         await #expect(throws: SystemAgentHooks.Failure.self) { try await hooks().apply(change) }
         try put("{ // comment\n}", at: settings)
         guard case .blocked = await hooks().connection(to: .claude) else { return #expect(Bool(false)) }
-        await #expect(throws: (any Error).self) { try await hooks().change(for: .claude, connecting: true) }
+        await #expect(throws: (any Error).self) { try await hooks().change(for: .claude, connecting: true, limits: nil) }
         try put(#"{"disableAllHooks": true}"#, at: settings)
         guard case .blocked = await hooks().connection(to: .claude) else { return #expect(Bool(false)) }
     }
@@ -306,7 +306,7 @@ struct AgentHooksTests {
         try put("{}", at: real)
         try FileManager.default.createDirectory(at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createSymbolicLink(at: settings, withDestinationURL: real)
-        try await hooks().apply(try await hooks().change(for: .claude, connecting: true))
+        try await hooks().apply(try await hooks().change(for: .claude, connecting: true, limits: nil))
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: settings.path) == real.path)
         #expect(try String(contentsOf: real, encoding: .utf8).contains("notchdeck-hook"))
     }
@@ -314,5 +314,106 @@ struct AgentHooksTests {
     @Test(arguments: ["{}", "[]", #"{"a":{"b":[1,-2e3,true,null,"x\"y\\"]},"":""}"#]) func jsonSurvives(_ text: String) throws {
         let again = try JSONText(Data(try JSONText(Data(text.utf8)).written().utf8))
         #expect(again == (try JSONText(Data(text.utf8))))
+    }
+}
+
+/// What Claude Code runs for its status line, tried in a real shell.
+struct StatusLineTests {
+    let home = FileManager.default.temporaryDirectory.appending(path: "status-\(UUID().uuidString)")
+    var settings: URL { home.appending(path: ".claude/settings.json") }
+    var helper: URL { home.appending(path: "It's/notchdeck-hook") }
+    func hooks() -> SystemAgentHooks {
+        var hooks = SystemAgentHooks(home: home, helper: helper, backups: home.appending(path: "backups"))
+        hooks.claudeVersion = { [2, 1, 353] }
+        return hooks
+    }
+    func put(_ text: String) throws {
+        try FileManager.default.createDirectory(at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: settings, atomically: true, encoding: .utf8)
+    }
+    func change(_ connecting: Bool, _ limits: Bool?) async throws { try await hooks().apply(try await hooks().change(for: .claude, connecting: connecting, limits: limits)) }
+    func command() throws -> String? { try JSONText(Data(contentsOf: settings))["statusLine"]?["command"]?.text }
+    /// Runs the status line as it is in the settings.
+    func run(_ input: String) async throws -> String? {
+        let file = home.appending(path: "input"); try input.write(to: file, atomically: true, encoding: .utf8)
+        return await Subprocess.output("/bin/sh", ["-c", "( \(try #require(try command()))\n) < '\(file.path)'"], timeout: .seconds(5))
+    }
+    func installHelper() throws {
+        try FileManager.default.createDirectory(at: helper.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "#!/bin/sh\necho \"$@\" >> '\(home.path)/calls'\n[ \"$3\" = pass ] && cat\nexit 0\n".write(to: helper, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
+    }
+
+    @Test func anEmptyPlaceIsTakenAndGivenBack() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        try put("{\n  \"model\": \"opus\"\n}\n")
+        try await change(true, nil)
+        #expect(await hooks().connection(to: .claude) == .connected)
+        #expect(try await run("{}") == "", "without the app it says nothing and does not fail")
+        try installHelper()
+        #expect(try await run("{}") == "")
+        #expect(try String(contentsOf: home.appending(path: "calls"), encoding: .utf8) == "claude limits\n")
+        try await change(true, false)
+        #expect(await hooks().connection(to: .claude) == .connectedWithoutLimits)
+        #expect(try command() == nil)
+        try await change(false, nil)
+        #expect(try String(contentsOf: settings, encoding: .utf8) == "{\n  \"model\": \"opus\"\n}\n")
+    }
+
+    @Test(arguments: ["cat", "x=$(cat); printf '%s' \"$x\" # a comment", "cat | sed 's/a/b/' ; true"]) func oneThatIsThereIsOnlyTouchedWhenAsked(_ mine: String) async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        let before = JSONText.object([.init(key: "statusLine", value: .object([.init(key: "type", value: .string("command")), .init(key: "command", value: .string(mine)), .init(key: "padding", value: .literal("2"))]))]).written() + "\n"
+        try put(before)
+        let alone = try await run("{\"n\":1}")
+        try await change(true, nil)
+        #expect(try command() == mine)
+        #expect(await hooks().connection(to: .claude) == .connectedWithoutLimits)
+        try await change(true, true)
+        #expect(await hooks().connection(to: .claude) == .connected)
+        #expect(try await run("{\"n\":1}") == alone, "also once the app was deleted")
+        try installHelper()
+        #expect(try await run("{\"n\":1}") == alone)
+        #expect(try String(contentsOf: home.appending(path: "calls"), encoding: .utf8) == "claude limits pass\n")
+        try await change(true, nil)
+        #expect(await hooks().connection(to: .claude) == .connected, "connecting again keeps the choice")
+        try await change(false, nil)
+        #expect(try String(contentsOf: settings, encoding: .utf8) == before)
+    }
+
+    @Test func anUnknownFormIsLeftAlone() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        try put(#"{"statusLine": {"type": "future"}}"#)
+        await #expect(throws: SystemAgentHooks.Failure.self) { try await hooks().change(for: .claude, connecting: true, limits: true) }
+        try await change(true, nil)
+        #expect(try JSONText(Data(contentsOf: settings))["statusLine"]?["type"]?.text == "future")
+    }
+}
+
+struct LimitTests {
+    @Test func claudeSaysWhatIsUsed() {
+        let found = LimitFormat.claude(Data(#"{"rate_limits": {"five_hour": {"used_percentage": 23.5, "resets_at": 1738425600}, "seven_day": {"used_percentage": null}, "other": 1}}"#.utf8))
+        #expect(found == [AgentLimit(minutes: 300, used: 23.5, resets: Date(timeIntervalSince1970: 1_738_425_600))])
+        #expect(found[0].left == 76 && AgentLimit(minutes: 1, used: 130, resets: nil).left == 0)
+        #expect(LimitFormat.claude(Data("{}".utf8)).isEmpty && LimitFormat.claude(Data("x".utf8)).isEmpty)
+    }
+
+    @Test func theNewestLimitsOfThePlanCount() throws {
+        func line(_ used: Double, id: String = "codex") -> String {
+            #"{"type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"\#(id)","primary":{"used_percent":\#(used),"window_minutes":300,"resets_at":1738425600},"secondary":null}}}"#
+        }
+        let none = #"{"type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":null,"secondary":null}}}"#
+        let quote = #"{"type":"response_item","payload":{"type":"message","text":"\"rate_limits\""}}"#
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try ([String(repeating: "x", count: 5000), line(10), line(40), line(99, id: "one-model"), none, quote].joined(separator: "\n") + "\n").write(to: file, atomically: true, encoding: .utf8)
+        let end = try #require(LimitFormat.end(of: file, bytes: 1200))
+        #expect(end.count == 1200 && LimitFormat.codex(end)?.map(\.left) == [60])
+        #expect(LimitFormat.codex(Data(none.utf8)) == nil)
+    }
+
+    @Test func onlyASessionFileIsRead() {
+        func file(_ event: String, _ path: String) -> URL? { LimitFormat.codexFile(Data(#"{"hook_event_name":"\#(event)","transcript_path":"\#(path)"}"#.utf8)) }
+        #expect(file("Stop", "/a/b.jsonl")?.path == "/a/b.jsonl")
+        #expect(file("PreToolUse", "/a/b.jsonl") == nil && file("Stop", "/etc/passwd") == nil && file("Stop", "b.jsonl") == nil)
     }
 }

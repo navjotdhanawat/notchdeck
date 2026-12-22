@@ -48,7 +48,69 @@ private struct SessionList: View {
                 }
                 .scrollIndicators(.never)
             }
-            if let hint = card.hint { Text(hint).font(.deckCaption).foregroundStyle(Palette.highlight.color) }
+            if let hint = card.hint { Text(hint).font(.deckCaption).foregroundStyle(Palette.highlight.color) } else { LimitsRow(limits: card.limits) }
+        }
+    }
+}
+
+/// How much is left of each subscription. Nothing at all while no agent has said so.
+struct LimitsRow: View {
+    let limits: [AgentKind: [AgentLimit]]
+    var body: some View {
+        // A window that ended says nothing any more. Looked at again each minute, and only while it can be seen.
+        TimelineView(.everyMinute) { time in
+            let shown = AgentKind.allCases.compactMap { agent in
+                let current = (limits[agent] ?? []).filter { $0.resets.map { $0 > time.date } ?? true }
+                return current.isEmpty ? nil : (agent: agent, limits: current)
+            }
+            if !shown.isEmpty {
+                HStack(spacing: Space.md) {
+                    ForEach(shown, id: \.agent) { agent, all in
+                        HStack(spacing: Space.sm) {
+                            Text(agent == .claude ? "Claude" : "Codex").foregroundStyle(Palette.inkSoft.color)
+                            ForEach(all, id: \.minutes) { LimitMark(agent: agent, limit: $0) }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .font(.deckCaption)
+                .lineLimit(1)
+                .padding(.horizontal, Space.xs)
+                .frame(height: 16)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct LimitMark: View {
+    let agent: AgentKind, limit: AgentLimit
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            Text(limit.window).foregroundStyle(Palette.inkSoft.color)
+            Capsule().fill(Palette.wellStrong).frame(width: 32, height: 4)
+                .overlay(alignment: .leading) { Capsule().fill(color).frame(width: 32 * Double(min(limit.left, 100)) / 100, height: 4) }
+            Text("\(limit.left)% left").foregroundStyle(limit.isLow ? Palette.highlight.color : Palette.ink.color)
+        }
+        .help(words)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(words)
+    }
+    private var color: Color { limit.isLow ? Palette.highlight.color : Accent.green.color }
+    private var words: String {
+        let resets = limit.resets.map { ", resets " + $0.formatted(limit.minutes < 1440 ? .dateTime.hour().minute() : .dateTime.weekday(.wide).hour().minute()) }
+        return "\(agent.name), \(limit.window): \(limit.left)% left" + (resets ?? "")
+    }
+}
+
+extension AgentLimit {
+    var isLow: Bool { left <= 15 }
+    var window: String {
+        switch minutes {
+        case 10_080: "week"
+        case 1440...: "\(minutes / 1440) d"
+        case 60...: "\(minutes / 60) h"
+        default: "\(minutes) min"
         }
     }
 }
@@ -222,7 +284,8 @@ private struct RequestView: View {
     }
 
     private func options(_ question: AgentQuestion) -> some View {
-        ScrollView {
+        let written = card.written[card.questionIndex], ownKey = question.options.count + 1
+        return ScrollView {
             VStack(spacing: Space.xs) {
                 ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
                     let picked = card.picks[card.questionIndex]?.contains(index) == true
@@ -240,10 +303,26 @@ private struct RequestView: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .keys(index < 9 ? "\(index + 1)" : nil)
+                    .keys(index < 9 && !card.isWritingFeedback ? "\(index + 1)" : nil)
                     .help(option.detail.isEmpty ? option.label : option.detail)
                     .accessibilityAddTraits(picked ? .isSelected : [])
                 }
+                // Agents leave this choice out of the list and expect it to be there.
+                Button { card.write(in: pending.id) } label: {
+                    HStack(spacing: Space.sm) {
+                        KeyMark("\(ownKey)", strong: written != nil)
+                        Text(written ?? "Something else…").font(.deckTitle).foregroundStyle((written == nil ? Palette.inkSoft : Palette.ink).color).lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, Space.sm)
+                    .frame(height: 32)
+                    .background(written != nil ? Palette.wellStrong : Palette.well, in: .rect(cornerRadius: Radius.row, style: .continuous))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .keys(ownKey < 10 && !card.isWritingFeedback ? "\(ownKey)" : nil)
+                .help("Answer in your own words")
+                .accessibilityAddTraits(written != nil ? .isSelected : [])
             }
         }
         .scrollIndicators(.never)
@@ -254,15 +333,15 @@ private struct RequestView: View {
         let id = pending.id
         HStack(spacing: Space.sm) {
             if card.isWritingFeedback {
-                TextField("What should change?", text: Binding { card.feedback } set: { card.feedback = $0 },
-                          prompt: Text("What should change?").foregroundStyle(Palette.inkSoft.color))
+                TextField(prompt, text: Binding { card.feedback } set: { card.feedback = $0 },
+                          prompt: Text(prompt).foregroundStyle(Palette.inkSoft.color))
                     .textFieldStyle(.plain).font(.deckBody).foregroundStyle(Palette.ink.color)
                     .focused($typing).onAppear { typing = true }
-                    .onSubmit { card.sendFeedback(id) }
+                    .onSubmit { send(id) }
                     .padding(.horizontal, Space.sm).frame(height: 24)
                     .background(Palette.well, in: .capsule)
                 Button("Cancel") { card.isWritingFeedback = false }.buttonStyle(PillButtonStyle(prominent: false))
-                Button("Send") { card.sendFeedback(id) }.buttonStyle(PillButtonStyle())
+                Button(isQuestion ? "Answer" : "Send") { send(id) }.buttonStyle(PillButtonStyle())
             } else {
                 Button("Answer in Its Window") { card.answer(id, .leave) }.buttonStyle(PillButtonStyle(prominent: false))
                     .help("Leave this to \(pending.request.agent.name) and show its window")
@@ -283,13 +362,17 @@ private struct RequestView: View {
                     }
                     if questions[min(card.questionIndex, questions.count - 1)].allowsSeveral {
                         Button(card.questionIndex + 1 < questions.count ? "Next" : "Send") { card.nextQuestion(id) }
-                            .buttonStyle(PillButtonStyle()).disabled(card.picks[card.questionIndex]?.isEmpty != false)
+                            .buttonStyle(PillButtonStyle()).disabled(!card.isAnswered)
                     }
                 }
             }
         }
         .frame(height: 24)
     }
+
+    private var isQuestion: Bool { if case .questions = pending.request.content { true } else { false } }
+    private var prompt: String { isQuestion ? "Your answer" : "What should change?" }
+    private func send(_ id: AgentRequest.ID) { if isQuestion { card.sendWritten(id) } else { card.sendFeedback(id) } }
 
     private func choice(_ title: String, _ key: String, prominent: Bool = true, action: @escaping () -> Void) -> some View {
         Button(action: action) { HStack(spacing: 6) { Text(title); Text(key).opacity(0.6).accessibilityHidden(true) } }
@@ -380,7 +463,7 @@ private struct AgentRow: View {
             switch card.connections[agent] {
             case .notConnected?: Button("Connect…") { card.review(agent, connecting: true) }.buttonStyle(PillButtonStyle())
             case .outdated?: Button("Update…") { card.review(agent, connecting: true) }.buttonStyle(PillButtonStyle())
-            case .connected?: Image(systemName: "checkmark").font(.deckCaptionStrong).foregroundStyle(card.accent).accessibilityHidden(true)
+            case .connected?, .connectedWithoutLimits?: Image(systemName: "checkmark").font(.deckCaptionStrong).foregroundStyle(card.accent).accessibilityHidden(true)
             default: EmptyView()
             }
         }
@@ -403,10 +486,15 @@ private struct ChangeView: View {
             }
             LinesView(lines: change.lines)
             HStack(spacing: Space.sm) {
+                if change.isConnecting, !card.hasChosenSound, card.problem == nil {
+                    Toggle("Play a sound when an agent finishes or needs you", isOn: Binding { card.wantsSound } set: { card.wantsSound = $0 })
+                        .toggleStyle(.switch).controlSize(.mini).tint(card.accent)
+                        .font(.deckCaption).foregroundStyle(Palette.ink.color)
+                }
                 if let problem = card.problem { Text(problem).font(.deckCaption).foregroundStyle(Palette.highlight.color).lineLimit(1).help(problem) }
                 Spacer(minLength: Space.sm)
                 Button("Cancel") { card.cancelChange() }.buttonStyle(PillButtonStyle(prominent: false))
-                Button(change.isConnecting ? "Connect" : "Disconnect") { card.applyChange() }.buttonStyle(PillButtonStyle()).disabled(card.isApplying)
+                Button(change.isConnecting ? "Connect" : "Disconnect") { card.applyChange(offeringSound: change.isConnecting) }.buttonStyle(PillButtonStyle()).disabled(card.isApplying)
             }
             .frame(height: 24)
         }
@@ -467,12 +555,21 @@ struct AgentsSettings: View {
                 switch card.connections[agent] {
                 case .notConnected?: Button("Connect…") { card.review(agent, connecting: true) }
                 case .outdated?: Button("Update…") { card.review(agent, connecting: true) }
-                case .connected?: Button("Disconnect…") { card.review(agent, connecting: false) }
+                case .connected?, .connectedWithoutLimits?: Button("Disconnect…") { card.review(agent, connecting: false) }
                 default: EmptyView()
                 }
             } label: {
                 Text(agent.name)
                 Text(Self.detail(card.connections[agent]))
+            }
+        }
+        if [.connected, .connectedWithoutLimits].contains(card.connections[.claude]) {
+            let isOn = card.connections[.claude] == .connected
+            LabeledContent {
+                Button(isOn ? "Hide…" : "Show…") { card.review(.claude, connecting: true, limits: !isOn) }
+            } label: {
+                Text("How much of your Claude plan is left")
+                Text(isOn ? "Shown under your agents" : "Uses Claude Code’s status line. One you have keeps working")
             }
         }
         if let change = card.change {
@@ -494,7 +591,7 @@ struct AgentsSettings: View {
         case nil: "Checking"
         case .notInstalled?: "Not on this Mac"
         case .notConnected?: "Not connected"
-        case .connected?: "Connected"
+        case .connected?, .connectedWithoutLimits?: "Connected"
         case .outdated?: "Connected by another version"
         case .blocked(let reason)?: reason
         }

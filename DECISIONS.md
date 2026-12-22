@@ -139,3 +139,6 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     could lose its message when the app was busy: macOS reported the connection as gone before its
     content, and the agent's status stayed wrong. It now waits until the app hangs up. That takes about
     6 ms per event, and never more than 2 seconds if the app hangs.
+65. **GPL-3.0 instead of MIT, from the version after 1.0.0.** The app approves commands, so its code stays
+    open to read. Under the GPL a changed version that is shared has to be open as well. What was released
+    under MIT stays under it. Contributors also allow other licences, so the choice can be made again.

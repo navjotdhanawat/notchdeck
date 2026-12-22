@@ -4,7 +4,7 @@ cask "notchdeck" do
 
   url "https://github.com/navjotdhanawat/notchdeck/releases/download/v#{version}/NotchDeck.dmg"
   name "NotchDeck"
-  desc "MacBook notch AI agent command deck"
+  desc "Files, clipboard, coding agents, music and meetings in the notch"
   homepage "https://notchdeck.app/"
 
   livecheck do

@@ -1,0 +1,140 @@
+import SwiftUI
+
+public extension View {
+    /// A row, tile or field on the deck.
+    func well(strong: Bool = false, radius: CGFloat = Radius.tile) -> some View {
+        background(strong ? Palette.wellStrong : Palette.well,
+                   in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// Black at the top, glass at the bottom. Solid black with Reduce Transparency.
+public struct DeckSurface<Outline: Shape>: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    let outline: Outline
+    let glass: Bool
+
+    public init(_ outline: Outline, glass: Bool) {
+        self.outline = outline
+        self.glass = glass
+    }
+
+    public var body: some View {
+        if glass && !reduceTransparency {
+            ZStack {
+                Color.clear.glassEffect(.clear, in: outline)
+                outline.fill(LinearGradient(stops: [
+                    .init(color: .black, location: 0),
+                    .init(color: .black, location: 0.45),
+                    .init(color: .black.opacity(Palette.glassFloor), location: 0.90),
+                    .init(color: .black.opacity(Palette.glassEdge), location: 1),
+                ], startPoint: .top, endPoint: .bottom))
+                outline.stroke(LinearGradient(
+                    colors: [.clear, Palette.ink.color.opacity(contrast == .increased ? 0.7 : 0.22)],
+                    startPoint: .center, endPoint: .bottom))
+            }
+        } else {
+            outline.fill(.black)
+        }
+    }
+}
+
+/// Even, dark glass for the page pill. Solid black with Reduce Transparency.
+public struct GlassPill: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    public init() {}
+
+    public var body: some View {
+        ZStack {
+            if !reduceTransparency { Color.clear.glassEffect(.clear, in: Capsule()) }
+            Capsule().fill(.black.opacity(reduceTransparency ? 1 : Palette.glassFloor))
+            Capsule().strokeBorder(Palette.ink.color.opacity(0.18))
+        }
+    }
+}
+
+/// A round, icon-only button. The label is also the tooltip.
+public struct RoundButton: View {
+    let label: String
+    let icon: String
+    let on: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    public init(_ label: String, icon: String, on: Bool = false, action: @escaping () -> Void) {
+        self.label = label
+        self.icon = icon
+        self.on = on
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle((on ? Palette.inkOnAccent : Palette.ink).color)
+                .frame(width: 24, height: 24)
+                .background(on ? Palette.highlight.color : (hovering ? Palette.wellStrong : Palette.well), in: Circle())
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion(reduced: false).hover, value: hovering)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .help(label)
+    }
+}
+
+/// A large, bare transport control.
+public struct GlyphButton: View {
+    let label: String
+    let icon: String
+    let size: CGFloat
+    let soft: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    public init(_ label: String, icon: String, size: CGFloat, soft: Bool = false, action: @escaping () -> Void) {
+        self.label = label
+        self.icon = icon
+        self.size = size
+        self.soft = soft
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: size))
+                .foregroundStyle((soft && !hovering ? Palette.inkSoft : Palette.ink).color)
+                .frame(width: 32, height: 32)
+                .background(hovering ? Palette.well : .clear, in: Circle())
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion(reduced: false).hover, value: hovering)
+        .accessibilityLabel(label)
+        .help(label)
+    }
+}
+
+/// The main button, and a quiet one to go beside it.
+public struct PillButtonStyle: ButtonStyle {
+    let prominent: Bool
+    public init(prominent: Bool = true) { self.prominent = prominent }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.deckCaptionStrong)
+            .foregroundStyle((prominent ? Palette.inkOnAccent : Palette.ink).color)
+            .padding(.horizontal, Space.md)
+            .frame(height: 24)
+            .background(prominent ? Palette.highlight.color : Palette.well, in: Capsule())
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .contentShape(.capsule)
+    }
+}

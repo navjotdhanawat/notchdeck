@@ -1,0 +1,439 @@
+import NotchCore
+import NotchDesign
+import NotchServices
+import SwiftUI
+
+struct AgentsPage: View {
+    let card: AgentsCard
+
+    var body: some View {
+        if let change = card.change {
+            ChangeView(card: card, change: change)
+        } else if let current = card.current {
+            RequestView(card: card, pending: current).id(current.id)
+        } else if card.board.sessions.isEmpty {
+            ConnectView(card: card)
+        } else {
+            SessionList(card: card)
+        }
+    }
+}
+
+struct FlashRow: View {
+    let flash: AgentsCard.Flash
+    var body: some View {
+        HStack(spacing: Space.sm) {
+            Image(systemName: flash.icon).font(.system(size: 12)).foregroundStyle(Palette.highlight.color)
+            Text(flash.name).font(.deckCaptionStrong).foregroundStyle(Palette.ink.color).layoutPriority(1)
+            Text(flash.text).font(.deckCaption).foregroundStyle(Palette.inkSoft.color).truncationMode(.tail)
+            Spacer(minLength: 0)
+        }
+        .lineLimit(1)
+    }
+}
+
+// MARK: Sessions
+
+private struct SessionList: View {
+    let card: AgentsCard
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.sm) {
+            ScrollView {
+                VStack(spacing: Space.xs) { ForEach(card.board.sorted) { SessionRow(card: card, session: $0) } }
+            }
+            .scrollIndicators(.never)
+            if let hint = card.hint { Text(hint).font(.deckCaption).foregroundStyle(Palette.highlight.color) }
+        }
+    }
+}
+
+private struct StateMark: View {
+    let state: AgentSession.State
+    var body: some View {
+        let (icon, color, words): (String, Color, String) = switch state {
+        case .working: ("circle.dotted", Accent.green.color, "Working")
+        case .waiting: ("hand.raised.fill", Palette.highlight.color, "Waits for you")
+        case .done: ("checkmark", Palette.inkSoft.color, "Done")
+        case .failed: ("exclamationmark.triangle.fill", Accent.coral.color, "Stopped by an error")
+        case .ready: ("minus", Palette.inkSoft.color, "Ready")
+        }
+        Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(color).frame(width: 16)
+            .accessibilityLabel(words).help(words)
+    }
+}
+
+private struct SessionRow: View {
+    let card: AgentsCard
+    let session: AgentSession
+    @State private var hovering = false
+    @Environment(\.closeDeck) private var closeDeck
+
+    var body: some View {
+        Button { card.open(session); closeDeck() } label: {
+            HStack(spacing: Space.sm) {
+                StateMark(state: session.state)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: Space.sm) {
+                        Text(session.name).font(.deckTitle).foregroundStyle(Palette.ink.color).layoutPriority(1)
+                        if !session.task.isEmpty { Text(session.task).font(.deckBody).foregroundStyle(Palette.inkSoft.color) }
+                    }
+                    Text(session.note.isEmpty ? session.id.agent.name : session.note).font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
+                }
+                Spacer(minLength: Space.sm)
+                Text(session.id.agent == .claude ? "Claude" : "Codex").font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
+                // Ticks by itself, and only while it can be seen.
+                Text(session.since, style: .relative).font(.deckMono).foregroundStyle(Palette.inkSoft.color).frame(width: 84, alignment: .trailing)
+            }
+            .lineLimit(1)
+            .padding(.horizontal, Space.sm)
+            .frame(height: 40)
+            .background(hovering ? Palette.wellStrong : Palette.well, in: .rect(cornerRadius: Radius.row, style: .continuous))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("Show the window of \(session.name)")
+        .accessibilityHint("Shows its window")
+    }
+}
+
+// MARK: A question
+
+private struct RequestView: View {
+    let card: AgentsCard
+    let pending: AgentBoard.Pending
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.md) {
+            HStack(spacing: Space.sm) {
+                Image(systemName: "hand.raised.fill").font(.system(size: 13)).foregroundStyle(Palette.highlight.color).accessibilityHidden(true)
+                Text(headline).font(.deckHeadline).foregroundStyle(Palette.ink.color).lineLimit(2)
+                Spacer(minLength: Space.sm)
+                Text(pending.isFromHelper ? "\(pending.request.agent.name), a helper" : pending.request.agent.name)
+                    .font(.deckCaption).foregroundStyle(Palette.inkSoft.color).fixedSize()
+                if card.board.pending.count > 1 {
+                    Text("+\(card.board.pending.count - 1) more").font(.deckCaptionStrong).foregroundStyle(Palette.highlight.color).fixedSize()
+                }
+            }
+            content
+            buttons
+        }
+    }
+
+    private var headline: String {
+        let name = card.name(of: pending)
+        return switch pending.request.content {
+        case .tool:
+            switch pending.request.tool.name {
+            case "Bash": "\(name) wants to run a command"
+            case "Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch": "\(name) wants to change files"
+            case "WebFetch": "\(name) wants to read a web page"
+            default: "\(name) wants to use \(pending.request.tool.name.replacing("mcp__", with: "").replacing("__", with: ": "))"
+            }
+        case .questions(let questions): questions[min(card.questionIndex, questions.count - 1)].text
+        case .plan: "\(name) has a plan"
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch pending.request.content {
+        case .tool(let lines, let always):
+            LinesView(lines: lines)
+            // Said in full, because it lasts longer than this one answer.
+            if let always {
+                Text("Always Allow covers \(always)").font(.deckCaption).foregroundStyle(Palette.inkSoft.color).lineLimit(2).textSelection(.enabled)
+            }
+        case .plan(let plan):
+            ScrollView {
+                Text(Self.formatted(plan))
+                    .font(.deckBody).foregroundStyle(Palette.ink.color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Space.md)
+            }
+            .well()
+        case .questions(let questions): options(questions[min(card.questionIndex, questions.count - 1)])
+        }
+    }
+
+    /// Bold, code and headings. Everything else stays as written.
+    static func formatted(_ plan: String) -> AttributedString {
+        var all = AttributedString()
+        for (index, line) in plan.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+            let heading = line.prefixMatch(of: /#{1,6} +/)
+            let text = String(heading.map { line[$0.range.upperBound...] } ?? line)
+            var part = (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
+            if heading != nil { part.font = .deckTitle }
+            // A link's address could differ from its words, and nothing here should open on a click.
+            part.link = nil
+            all += (index > 0 ? AttributedString("\n") : AttributedString()) + part
+        }
+        return all
+    }
+
+    private func options(_ question: AgentQuestion) -> some View {
+        ScrollView {
+            VStack(spacing: Space.xs) {
+                ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
+                    let picked = card.picks[card.questionIndex]?.contains(index) == true
+                    Button { card.pick(index, in: pending.id) } label: {
+                        HStack(spacing: Space.sm) {
+                            KeyMark("\(index + 1)", strong: picked)
+                            Text(option.label).font(.deckTitle).foregroundStyle(Palette.ink.color).layoutPriority(1)
+                            Text(option.detail).font(.deckCaption).foregroundStyle(Palette.inkSoft.color).lineLimit(1)
+                            Spacer(minLength: 0)
+                            if picked { Image(systemName: "checkmark").font(.deckCaptionStrong).foregroundStyle(Palette.highlight.color) }
+                        }
+                        .padding(.horizontal, Space.sm)
+                        .frame(height: 32)
+                        .background(picked ? Palette.wellStrong : Palette.well, in: .rect(cornerRadius: Radius.row, style: .continuous))
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .keys(index < 9 ? "\(index + 1)" : nil)
+                    .help(option.detail.isEmpty ? option.label : option.detail)
+                    .accessibilityAddTraits(picked ? .isSelected : [])
+                }
+            }
+        }
+        .scrollIndicators(.never)
+        .frame(maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        let id = pending.id
+        HStack(spacing: Space.sm) {
+            if card.isWritingFeedback {
+                TextField("What should change?", text: Binding { card.feedback } set: { card.feedback = $0 },
+                          prompt: Text("What should change?").foregroundStyle(Palette.inkSoft.color))
+                    .textFieldStyle(.plain).font(.deckBody).foregroundStyle(Palette.ink.color)
+                    .focused($typing).onAppear { typing = true }
+                    .onSubmit { card.sendFeedback(id) }
+                    .padding(.horizontal, Space.sm).frame(height: 24)
+                    .background(Palette.well, in: .capsule)
+                Button("Cancel") { card.isWritingFeedback = false }.buttonStyle(PillButtonStyle(prominent: false))
+                Button("Send") { card.sendFeedback(id) }.buttonStyle(PillButtonStyle())
+            } else {
+                Button("Answer in Its Window") { card.answer(id, .leave) }.buttonStyle(PillButtonStyle(prominent: false))
+                    .help("Leave this to \(pending.request.agent.name) and show its window")
+                Spacer(minLength: Space.sm)
+                switch pending.request.content {
+                case .tool(_, let always):
+                    choice("Deny", "3", prominent: false) { card.answer(id, .deny("The owner said no in NotchDeck.")) }
+                    if let always {
+                        choice("Always Allow", "2", prominent: false) { card.answer(id, .allowAlways) }.help("Allows \(always)").accessibilityHint("Allows \(always)")
+                    }
+                    choice("Allow", "1") { card.answer(id, .allow) }
+                case .plan:
+                    choice("Change…", "2", prominent: false) { card.isWritingFeedback = true }
+                    choice("Approve", "1") { card.answer(id, .allow) }
+                case .questions(let questions):
+                    if questions.count > 1 {
+                        Text("\(card.questionIndex + 1) of \(questions.count)").font(.deckMono).foregroundStyle(Palette.inkSoft.color)
+                    }
+                    if questions[min(card.questionIndex, questions.count - 1)].allowsSeveral {
+                        Button(card.questionIndex + 1 < questions.count ? "Next" : "Send") { card.nextQuestion(id) }
+                            .buttonStyle(PillButtonStyle()).disabled(card.picks[card.questionIndex]?.isEmpty != false)
+                    }
+                }
+            }
+        }
+        .frame(height: 24)
+    }
+
+    private func choice(_ title: String, _ key: String, prominent: Bool = true, action: @escaping () -> Void) -> some View {
+        Button(action: action) { HStack(spacing: 6) { Text(title); Text(key).opacity(0.6).accessibilityHidden(true) } }
+            .buttonStyle(PillButtonStyle(prominent: prominent)).keys(key)
+    }
+}
+
+private extension View {
+    /// A bare key, which only arrives after a click on the deck or its shortcut.
+    @ViewBuilder func keys(_ key: String?) -> some View {
+        if let key, let character = key.first { keyboardShortcut(KeyEquivalent(character), modifiers: []) } else { self }
+    }
+}
+
+private struct KeyMark: View {
+    let key: String, strong: Bool
+    init(_ key: String, strong: Bool) { self.key = key; self.strong = strong }
+    var body: some View {
+        Text(key).font(.deckMono).foregroundStyle((strong ? Palette.inkOnAccent : Palette.inkSoft).color)
+            .frame(width: 18, height: 18)
+            .background(strong ? Palette.highlight.color : Palette.wellStrong, in: .rect(cornerRadius: 5, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Code or a file change. It scrolls, and says how much there is.
+struct LinesView: View {
+    let lines: [DetailLine]
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    let (mark, color): (String, Color) = switch line.kind {
+                    case .plain: ("", Palette.ink.color)
+                    case .added: ("+ ", Accent.green.color)
+                    case .removed: ("− ", Accent.coral.color)
+                    }
+                    Text(mark + line.text).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .font(.deckMono)
+            .padding(Space.md)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if lines.count > 6 {
+                Text("\(lines.count) lines").font(.deckCaption).foregroundStyle(Palette.ink.color)
+                    .padding(.horizontal, Space.sm).frame(height: 20).background(.black.opacity(0.8), in: .capsule).padding(Space.sm)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .well()
+    }
+}
+
+// MARK: Connecting
+
+private struct ConnectView: View {
+    let card: AgentsCard
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.md) {
+            HStack(spacing: Space.md) {
+                Image(systemName: card.icon).font(.system(size: 18)).foregroundStyle(card.accent)
+                    .frame(width: 40, height: 40).background(card.accent.opacity(0.14), in: .circle).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(card.isAnyConnected ? "No agents running" : "See your coding agents here").font(.deckHeadline).foregroundStyle(Palette.ink.color)
+                    Text(card.isAnyConnected ? "Start one in any terminal and it shows up. One that already runs appears with its next step."
+                         : "Connect one to follow its work and answer it from the notch. You see every change first.")
+                        .font(.deckBody).foregroundStyle(Palette.inkSoft.color).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            ForEach(AgentKind.allCases, id: \.self) { AgentRow(card: card, agent: $0) }
+            Spacer(minLength: 0)
+            if let note = card.problem ?? card.hint { Text(note).font(.deckCaption).foregroundStyle(Palette.highlight.color).lineLimit(2) }
+        }
+    }
+}
+
+private struct AgentRow: View {
+    let card: AgentsCard
+    let agent: AgentKind
+    var body: some View {
+        HStack(spacing: Space.sm) {
+            Text(agent.name).font(.deckTitle).foregroundStyle(Palette.ink.color)
+            Text(detail).font(.deckCaption).foregroundStyle(Palette.inkSoft.color).lineLimit(1).help(detail)
+            Spacer(minLength: Space.sm)
+            switch card.connections[agent] {
+            case .notConnected?: Button("Connect…") { card.review(agent, connecting: true) }.buttonStyle(PillButtonStyle())
+            case .outdated?: Button("Update…") { card.review(agent, connecting: true) }.buttonStyle(PillButtonStyle())
+            case .connected?: Image(systemName: "checkmark").font(.deckCaptionStrong).foregroundStyle(card.accent).accessibilityHidden(true)
+            default: EmptyView()
+            }
+        }
+        .padding(.horizontal, Space.md)
+        .frame(height: 36)
+        .well(radius: Radius.row)
+    }
+    private var detail: String { AgentsSettings.detail(card.connections[agent]) }
+}
+
+/// The exact lines, before anything is written.
+private struct ChangeView: View {
+    let card: AgentsCard
+    let change: HookChange
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.md) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(change.isConnecting ? "Connect \(change.agent.name)" : "Disconnect \(change.agent.name)").font(.deckHeadline).foregroundStyle(Palette.ink.color)
+                Text(explanation).font(.deckCaption).foregroundStyle(Palette.inkSoft.color).fixedSize(horizontal: false, vertical: true)
+            }
+            LinesView(lines: change.lines)
+            HStack(spacing: Space.sm) {
+                if let problem = card.problem { Text(problem).font(.deckCaption).foregroundStyle(Palette.highlight.color).lineLimit(1).help(problem) }
+                Spacer(minLength: Space.sm)
+                Button("Cancel") { card.cancelChange() }.buttonStyle(PillButtonStyle(prominent: false))
+                Button(change.isConnecting ? "Connect" : "Disconnect") { card.applyChange() }.buttonStyle(PillButtonStyle()).disabled(card.isApplying)
+            }
+            .frame(height: 24)
+        }
+    }
+    private var explanation: String {
+        let file = (change.file.path as NSString).abbreviatingWithTildeInPath
+        return "These lines change in \(file). A copy of the file is kept first."
+            + (change.removesOldNotchDeck ? " Hooks of the old NotchDeck are removed." : "")
+    }
+}
+
+// MARK: Home and Settings
+
+struct AgentsWidget: View {
+    let card: AgentsCard
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            ForEach(card.board.sorted.prefix(3)) { session in
+                HStack(spacing: Space.xs) {
+                    StateMark(state: card.board.pending.contains { $0.session == session.id } ? .waiting : session.state)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(session.name).font(.deckTitle).foregroundStyle(Palette.ink.color)
+                        Text(session.note.isEmpty ? session.id.agent.name : session.note).font(.deckCaption).foregroundStyle(Palette.inkSoft.color)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .lineLimit(1)
+                .padding(.horizontal, Space.xs)
+                .frame(height: 36)
+                .well(radius: Radius.row)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+}
+
+struct AgentsSettings: View {
+    let card: AgentsCard
+
+    var body: some View {
+        Toggle("Play a sound when an agent finishes or needs you", isOn: Binding { card.playsSound } set: { card.setSound($0) })
+        ForEach(AgentKind.allCases, id: \.self) { agent in
+            LabeledContent {
+                switch card.connections[agent] {
+                case .notConnected?: Button("Connect…") { card.review(agent, connecting: true) }
+                case .outdated?: Button("Update…") { card.review(agent, connecting: true) }
+                case .connected?: Button("Disconnect…") { card.review(agent, connecting: false) }
+                default: EmptyView()
+                }
+            } label: {
+                Text(agent.name)
+                Text(Self.detail(card.connections[agent]))
+            }
+        }
+        if let change = card.change {
+            VStack(alignment: .leading, spacing: Space.sm) {
+                Text("These lines change in \((change.file.path as NSString).abbreviatingWithTildeInPath):")
+                LinesView(lines: change.lines).frame(height: 180).background(.black, in: .rect(cornerRadius: Radius.tile))
+                HStack {
+                    Spacer()
+                    Button("Cancel") { card.cancelChange() }
+                    Button(change.isConnecting ? "Connect" : "Disconnect") { card.applyChange() }.disabled(card.isApplying)
+                }
+            }
+        }
+        if let note = card.problem ?? card.hint { Text(note).foregroundStyle(.secondary) }
+    }
+
+    static func detail(_ connection: AgentConnection?) -> String {
+        switch connection {
+        case nil: "Checking"
+        case .notInstalled?: "Not on this Mac"
+        case .notConnected?: "Not connected"
+        case .connected?: "Connected"
+        case .outdated?: "Connected by another version"
+        case .blocked(let reason)?: reason
+        }
+    }
+}

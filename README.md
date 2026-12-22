@@ -1,234 +1,130 @@
-<div align="center">
-
 # NotchDeck
 
-**Your MacBook notch, reimagined as an AI agent command deck.**
+Your notch, put to work. Files, clipboard, coding agents, music, meetings, volume and brightness,
+one swipe apart. Free and open source, for macOS 26 or later on Apple silicon.
 
-Monitor multiple AI coding agents at a glance — click to jump to any session instantly.
+![Home](docs/screens/home-full.png)
 
-[![macOS](https://img.shields.io/badge/macOS-14%2B-black?logo=apple&logoColor=white)](https://www.apple.com/macos/)
-[![Swift](https://img.shields.io/badge/Swift-6-orange?logo=swift&logoColor=white)](https://swift.org)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Stars](https://img.shields.io/badge/stars-star%20on%20github-yellow?logo=github)](https://github.com/navjotdhanawat/notchdeck/stargazers)
-[![Buy Me A Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-donate-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/navjotdhanawat)
+- **Files.** Drop them on the notch, drag them out later. AirDrop or zip them on the way.
+- **Clipboard.** The last 200 things you copied, searchable. Passwords are skipped.
+- **Agents.** See what Claude Code and Codex are doing. Answer their questions, approve their plans
+  and commands, and jump to their window.
+- **Media, Calendar, Levels.** The song, the next meeting with its Join button, volume and brightness.
 
-<br /><br />
-<img src="docs/screenshots/banner.png" alt="NotchDeck live demo" width="750" />
+No account, no analytics. Nothing you put in it leaves your Mac.
 
-</div>
-
----
-
-## ✨ What is NotchDeck?
-
-NotchDeck is a native macOS app that turns the MacBook Pro notch into a **live status dashboard** for your AI coding agent sessions.
-
-Running 4 parallel Claude Code sessions? Spinning up a Codex CLI job while Claude edits tests? NotchDeck shows every session's state — **working, needs input, needs permission, done, failed** — right in the notch. One click jumps you to the exact terminal pane. No yabai, no cloud, no telemetry.
-
----
-
-## 🚀 Features
-
-- 🎯 **Glanceable status** — color-coded dots for every live agent session, always visible in the notch
-- ⚡ **Click-to-jump** — focus the exact iTerm2 / WezTerm / Kitty pane in one click
-- 🤖 **Multi-agent** — supports Claude Code, Codex CLI, and opencode today; more agents coming
-- 💻 **Multi-terminal** — iTerm2, WezTerm, Kitty, and any terminal as fallback
-- 💰 **Cost tracking** — live token usage and estimated spend per session
-- ⌨️ **Act in place** — approve permissions, approve plans, and answer questions right from the notch (keys `1`/`2`/`3`/`4` + `Esc`)
-- 🔔 **Completion sound** — subtle chime when a session finishes
-- 🎨 **Themes** — dark, light, minimal, vibrant glassmorphism
-- 🔒 **100% local** — no accounts, no cloud, no telemetry; HTTP server binds to `127.0.0.1` only
-- 🪵 **Local crash logs** — diagnostics written to `~/Library/Logs/NotchDeck/` on crash; nothing is uploaded
-- ⚙️ **Self-configuring** — auto-installs agent hooks on first launch
-
----
-
-## 📸 Screenshots
-
-### Multi-Session Command Deck (Expanded notch view)
-<img src="docs/screenshots/banner.png" alt="NotchDeck multi-session monitoring" width="800" />
-
-### In-Notch Decision Workflows
-
-#### 📋 Action/Task Plans Gate
-Inspect progress and approve execution plans directly from your MacBook notch.
-<img src="docs/screenshots/plan-gate.png" alt="Task plans gate" width="800" />
-
-#### ❓ Prompt Questions & Clarifications Gate
-Clarify details or select configuration details from options with single/multi-choice selects.
-<img src="docs/screenshots/ask-gate.png" alt="Prompt questions gate" width="800" />
-
-#### 🔒 Permission Gate
-Approve, deny, or grant temporary access for file changes and tool usage with interactive color-coded diff overlays.
-<img src="docs/screenshots/permission-gate.png" alt="Permission Gate" width="800" />
-
----
-
-## 🤖 Supported Agents
-
-| Agent | Status | Cost Tracking |
-|-------|--------|--------------|
-| [Claude Code](https://claude.ai/code) (Anthropic) | ✅ Supported | ✅ |
-| [Codex CLI](https://github.com/openai/codex) (OpenAI) | ✅ Supported | ✅ |
-| [opencode](https://opencode.ai) | ✅ Supported | ✅ |
-| Gemini CLI (Google) | 🔜 Planned | — |
-| Aider | 🔜 Planned | — |
-| Custom agents | Via HTTP API | — |
-
----
-
-## 💻 Supported Terminals
-
-| Terminal | Jump Precision | Status |
-|----------|---------------|--------|
-| iTerm2 | Exact window → tab → pane | ✅ |
-| WezTerm | Exact pane | ✅ |
-| Kitty | Exact window | ✅ |
-| Terminal.app / Ghostty / others | App raise | ✅ (fallback) |
-
----
-
-## 📦 Getting Started
-
-### Requirements
-
-- Apple Silicon Mac (M1 or later)
-- macOS 14 Sonoma or later
-- At least one supported AI agent installed
-
-### Install
-
-**Option A — Homebrew Cask (Recommended)**
+## Install
 
 ```bash
-brew install navjotdhanawat/notchdeck/notchdeck
+curl -fsSL https://notchdeck.app/install.sh | bash
 ```
-*(Or tap first: `brew tap navjotdhanawat/notchdeck && brew install notchdeck`)*
 
-**Option B — Terminal One-Liner (curl)**
+Or with Homebrew:
 
 ```bash
-curl -fsSL https://notchdeck.app/api/install | bash
+brew tap navjotdhanawat/notchdeck https://github.com/navjotdhanawat/notchdeck
+brew install --cask notchdeck
 ```
-*Or via GitHub raw:*
+
+Or download `NotchDeck.dmg` from [Releases](https://github.com/navjotdhanawat/notchdeck/releases/latest).
+NotchDeck is not notarized by Apple, so macOS stops a copy downloaded with a browser at its first
+start. Allow it in System Settings > Privacy & Security > Open Anyway.
+
+It has no Dock icon. Look for it at the notch and in the menu bar. On a display without a notch it is
+a small floating pill. Turn cards on, off and around in Settings.
+
+**Coming from NotchDeck 0.3 or earlier?** This is a new app under the same name. Open Agents and press
+Connect: the hooks of the old version are replaced, and you see the change first. Not carried over:
+opencode, costs in dollars, and themes. On macOS 14 and 15 you stay on
+[0.3.1](https://github.com/navjotdhanawat/notchdeck/releases/tag/v0.3.1).
+
+## Use
+
+| Do | To |
+| --- | --- |
+| Hover, click, or swipe down on the notch | Open the deck |
+| Swipe sideways with two fingers, ← → | Change page |
+| ⌘1 to ⌘9 | Go to a page |
+| Drag files to the notch | Keep, AirDrop or Zip them |
+| Esc, or click elsewhere | Close |
+| ⌃⌥D | Open or close the deck from any app |
+| ⌃⌥V | Open Clipboard with search ready. Return copies the first match |
+| ⌃⌥A | Open Agents. 1, 2 and 3 answer the question on the page |
+| Space, Delete, ⌘A, ⌘Z in Files | Preview, remove, select all, undo remove |
+
+## Cards and permissions
+
+A card that needs a permission starts off and asks only when you turn it on. If you refuse, that
+card explains how to change it and the rest keeps working.
+
+| Card | Permission | Notes |
+| --- | --- | --- |
+| Files | None | Holds references. Removing one never touches the file. New zips go to the app's own folder |
+| Clipboard | Paste from Other Apps, set to Allow | Last 200 clips. Skips passwords marked as such, and apps you exclude |
+| Agents | None. Automation for the terminal, the first time you jump to its tab | Claude Code and Codex, after you connect them |
+| Media | Automation, once per player | Music and Spotify, only while they are open |
+| Calendar | Calendars, full access | Next events, countdown, Join for Zoom, Meet and Teams, Add Event |
+| Volume & Brightness | None | A short row under the notch after a change, and sliders |
+
+Change them later in System Settings > Privacy & Security.
+
+Data is in `~/Library/Application Support/NotchDeck/`, readable only by your account. Clipboard
+history is stored there unencrypted. Turn the card off or press Clear to stop or empty it.
+
+## Agents
+
+![A question from an agent](docs/screens/agents-command.png)
+
+**Connecting** adds hooks to `~/.claude/settings.json` or `~/.codex/hooks.json`. You see every line
+first, and a copy of the file is kept in the app's folder. Settings > Agents takes them out again. In
+Codex, open `/hooks` once afterwards and trust them.
+
+**Answering.** Claude Code asks in its own window at the same time, and the first answer counts. Codex
+waits up to 45 seconds for the notch, then asks in its window. If NotchDeck is closed, agents work as
+if it were not there.
+
+**What is sent where.** The hooks hand each event to the app over a socket file only your account can
+open. It is kept in memory and gone when the session ends.
+
+**Jumping to the window** finds the exact tab in iTerm2, Terminal, WezTerm, and kitty with remote
+control on. Other apps come to the front.
+
+## Private APIs
+
+| API | For | Without it |
+| --- | --- | --- |
+| DisplayServices (`Get`, `Set`, `CanChangeBrightness`, change notifications) | Brightness. macOS has no public way | The card shows volume only |
+
+Two things are public calls with undocumented content: the notifications Music and Spotify send
+when a song changes, and the marks password managers put on copied secrets.
+
+## Known limits
+
+- **The macOS volume display still appears.** Hiding it safely is not possible: see
+  [DECISIONS](DECISIONS.md), number 35.
+- Media shows Music and Spotify only. macOS keeps other players' Now Playing to itself.
+- Small brightness steps (⇧⌥) and slow automatic changes do not open the row.
+- A password copied from an app that does not mark it, and that is not excluded, is recorded.
+- It uses the network for two things: Spotify artwork, from Spotify's servers, and updates, from this
+  repository. It asks before it looks for updates by itself.
+- Permissions are asked for again after an update, because the app has no paid Apple certificate.
+- Only the built-in display's brightness can be changed.
+
+**Not tested yet:** see the list in [PLAN](PLAN.md#not-tested).
+
+## Develop
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/navjotdhanawat/notchdeck/main/install.sh | bash
+scripts/build.sh --install --open # build it yourself, with Xcode 26 or later
+scripts/check.sh                  # unit tests, boundaries, self-test of a Release build
+scripts/check_extensibility.sh    # builds the example card of ADDING_A_CARD.md in a copy
+"build/NotchDeck.app/Contents/MacOS/NotchDeck" --soak 30    # 30 minutes of use, watching memory
 ```
 
-**Option C — Download DMG**
+[ADDING_A_CARD](ADDING_A_CARD.md), [SPEC](SPEC.md), [ARCHITECTURE](ARCHITECTURE.md),
+[DESIGN](DESIGN.md), [PLAN](PLAN.md), [DECISIONS](DECISIONS.md), [stories](docs/STORIES.md)
 
-1. Download `NotchDeck.dmg` from the [Releases page](https://github.com/navjotdhanawat/notchdeck/releases) or [notchdeck.app](https://notchdeck.app)
-2. Open the `.dmg` and drag **NotchDeck.app** to `/Applications`
-3. Launch NotchDeck
+The build signs with your "Apple Development" certificate if there is one, so macOS remembers
+permissions between builds.
 
-> **macOS Gatekeeper note:** NotchDeck is not yet signed with an Apple Developer certificate, so macOS will block DMG/ad-hoc installations on first launch with *"NotchDeck can't be opened because it is from an unidentified developer."*
->
-> To open it anyway:
-> 1. In **Finder**, right-click (or Control-click) **NotchDeck.app** → **Open**
-> 2. Click **Open** in the dialog that appears
->
-> You only need to do this once. After that, it launches normally.
-> Alternatively: **System Settings → Privacy & Security → scroll down → click "Open Anyway"**
-
-**Option D — Build from source**
-
-```bash
-git clone https://github.com/navjotdhanawat/notchdeck.git
-cd notchdeck
-swift build -c release
-```
-
-### First Run
-
-1. Launch **NotchDeck** — it appears in your MacBook notch
-2. NotchDeck auto-detects installed agents and configures hooks
-3. Start a new AI agent session in your terminal
-4. Watch it appear in the notch instantly 🎉
-
-See [docs/getting-started.md](docs/getting-started.md) for the full setup guide.
-
----
-
-## ⚙️ How It Works
-
-```
-AI Agent Hook  →  notch-bridge  →  localhost HTTP  →  NotchDeck  →  Notch UI
-   (fires)         (tiny CLI)        (:7779)          (Swift app)   (DynamicNotchKit)
-```
-
-- Agent hooks fire `notch-bridge` on every session event
-- `notch-bridge` enriches the event with terminal env vars and POSTs to the app
-- NotchDeck updates the notch in real time — no polling, pure event-driven
-
-See [docs/architecture.md](docs/architecture.md) for the full technical breakdown.
-
----
-
-## 🗺️ Roadmap
-
-**v1 — Core & Act in Place (Shipped · Open Source, Free)**
-- [x] Claude Code hook integration
-- [x] Codex CLI & opencode adapter support
-- [x] iTerm2, WezTerm, Kitty pane-level jumping
-- [x] Live cost & token tracking
-- [x] Act-in-place decisions (permissions, plan approvals, prompt questions)
-- [x] Fast keyboard decision shortcuts (`1`/`2`/`3`/`4` + `Esc`)
-- [x] Local crash diagnostics & zero-telemetry privacy
-- [x] 10 customizable themes & completion audio chimes
-
-**v2 — Autonomous Agent Orchestration & Intelligence (In Progress)**
-- [ ] **Autonomous Claude Agent Steering** — spawn, pause, and steer background Claude Code sessions directly from the notch
-- [ ] **Smart Plan Diffs & Summaries** — Claude-powered telemetry parsing and smart context reduction for rapid review
-- [ ] **Model Context Protocol (MCP) Inspector** — visualize active MCP tools, resources, and permission policies in place
-- [ ] **Session History & Analytics** — searchable transcripts, token burn trends, and exportable audit logs
-- [ ] **Global Hotkey & Menu Bar Fallback** — instant toggle (⌘⇧N) and external monitor / menu bar support
-
-**v3 — Multi-Agent Coordination & Remote (Planned)**
-- [ ] **Multi-Agent Orchestration** — delegate tasks and route context between parallel Claude Code and coding agents
-- [ ] **SSH & Remote Dev Relay** — monitor remote dev containers, VMs, and cloud agent sessions
-- [ ] **New Agent Adapters** — Gemini CLI, Aider, Cursor background agents
-- [ ] **Ghostty & Warp Native Jumping** — precise pane focus for next-gen terminals
-- [ ] **Mobile Companion (iOS)** — push notifications and remote permission sign-off on the go
-
----
-
-## 💎 Free vs Pro
-
-NotchDeck's core is **open source and free forever** (MIT). Pro unlocks power-user features once they ship.
-
-| Feature | Free | Pro |
-|---------|------|-----|
-| Agent sessions | Up to 3 | Unlimited |
-| Claude Code, Codex CLI & opencode | ✅ | ✅ |
-| Click-to-jump terminal focus | ✅ | ✅ |
-| Cost & token tracking | ✅ | ✅ |
-| Themes | 3 | All (+ custom) |
-| Act-in-place decisions | — | ✅ *(v2)* |
-| Session history | — | ✅ *(v3)* |
-| Priority support | — | ✅ |
-
-**Pro pricing:** $9/month · $79/year — [join the waitlist](https://notchdeck.app) to get notified at launch.
-
----
-
-## 🤝 Contributing
-
-Contributions are very welcome! The most impactful areas:
-
-- 🤖 **New agent adapters** — implement `AgentProvider` for your favorite agent
-- 💻 **New terminal adapters** — implement `TerminalIdentifying` + `TerminalJumping`
-- 🐛 **Bug reports** — open an issue with reproduction steps
-
-See [docs/contributing.md](docs/contributing.md) for the full guide.
-
----
-
-## 📄 License
-
-MIT © [Navjot Dhanawat](https://github.com/navjotdhanawat)
-
----
-
-<div align="center">
-  <sub>Built with ❤️ for developers who run too many agents at once.</sub>
-</div>
+MIT licence.

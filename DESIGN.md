@@ -1,0 +1,113 @@
+# Design
+
+**Feeling:** part of the Mac. Quick, dark, quiet.
+Structure and flow follow what people know from other notch apps, at the owner's request. The
+name, icon, colors, wording and code are our own. Then Apple's guidelines and BAMA `mac-design`.
+
+## Idea
+
+The notch opens into one dark deck. It is solid black at the camera and turns to glass at its
+lower edge, so it seems to grow out of the hardware. A small glass pill under it moves between
+pages: Home first, then one page per card. Home shows several cards at once as widgets.
+
+## Color
+
+| Token | Value | Use |
+| --- | --- | --- |
+| deck | #000000 | The notch and the top of the deck |
+| ink | #F5F0E6 | Main text and controls, warm off-white |
+| inkSoft | #ABA499 | Secondary text |
+| well | ink at 10% | Rows, tiles, round buttons |
+| wellStrong | ink at 18% | Hover, the current page |
+| highlight | #F6B23C amber | Selection, the drop zone under the pointer, the main button |
+| inkOnAccent | #17161A | Text and icons on the highlight |
+
+- Most of the deck is black, white and gray. Color comes from content: artwork, thumbnails and
+  calendar colors.
+- Each card keeps its accent for small marks: Files amber, Clipboard teal, Media coral,
+  Calendar blue, Levels lilac, Agents green, Hello stone.
+- Glass is never lighter than 80% black where text can sit. Only the last 16 pt goes clearer.
+  A unit test checks 4.5:1 with a white wallpaper behind it.
+- Reduce Transparency makes the deck solid black.
+- Status always has an icon or a word as well as a color.
+
+## Icon
+
+A hand of three cards on near-black: teal, coral, and a warm white one in front with the notch
+cut out of its top edge. Source: `Icon/AppIcon.icon`. Every look: `design/app-icon.png`.
+
+## Type and spacing
+
+SF Pro. Titles 15 semibold, body 13, secondary 11, never under 10. SF Mono for times and counts.
+Everything sits on a 4 pt grid: 4, 8, 12, 16, 20, 24.
+Radii: deck 32, tile 14, row 8. Buttons and pills are fully round.
+
+## Layout
+
+- Closed: the notch. Live info adds a 36 pt wing on each side: a small picture left, a waveform
+  or a short time right. Never a sentence.
+- Open: 640 pt wide, 420 for Media. The height fits the page, up to 280 pt,
+  and 136 when there is only a message.
+- The strip beside the notch holds the page's round buttons, left and right. The camera area
+  stays empty.
+- The page pill floats 8 pt below the deck. The Files icon shows its count.
+- Content scrolls vertically only. Sideways always changes the page.
+- Levels: the closed notch grows down by 44 pt to show an icon and a segmented bar.
+- Agents: the same row says who asks and what for. After 5 seconds it shrinks to an amber hand
+  beside the notch, which stays until the question is answered.
+- With four widgets on Home the wide ones shrink equally, so the flexible one keeps 160 pt.
+- No notch: the same, from a floating pill.
+
+| Page | Holds |
+| --- | --- |
+| Home | Widgets side by side with thin dividers. Media and Calendar by default |
+| Files | Five columns of thumbnails with name and size |
+| Clipboard | Filter chips, search, preview cards with kind and age |
+| Media | Artwork, title, artist, progress, five controls |
+| Calendar | Next event with countdown and Join, today's list, the month |
+
+## Motion
+
+| Token | Use | Time | Reduce Motion |
+| --- | --- | --- | --- |
+| open | The deck grows from the notch, soft spring | 300 ms | Fade |
+| close | Returns, no bounce | 220 ms | Fade |
+| page | Pages slide sideways, the deck resizes | 280 ms | Cross-fade |
+| hover | Fills | 120 ms | Same |
+
+The waveform is the only thing that loops while closed. Core Animation runs it outside the app.
+It stops when paused and with Reduce Motion.
+
+## Input
+
+| Action | Pointer | Keyboard |
+| --- | --- | --- |
+| Open deck | Hover, click, swipe down | Control-Option-D |
+| Next / previous page | Two-finger swipe, page pill | Right / Left, when no text is being edited |
+| Go to a page | Page pill | Command-1 to Command-9, Home is 1 |
+| Open Clipboard | Page pill | Control-Option-V |
+| Close | Move away, click elsewhere | Escape |
+
+Keys reach the deck only while it has the keyboard: after a click in it, or when opened by a
+shortcut. A deck opened by hover leaves the keyboard with the app you are typing in.
+
+## File drag
+
+The deck opens on three zones. Keep is the large one, AirDrop and Zip sit beside it. The zone
+under the pointer fills with the highlight. A drop anywhere else does nothing.
+
+## States
+
+One shared view, one line of text, at most one button:
+
+| State | Shows |
+| --- | --- |
+| Empty | What to do first |
+| Loading | A still placeholder in the shape of the content. Only after half a second |
+| Error | What happened, and Try Again |
+| Permission denied | What the card needs it for, and Open System Settings |
+
+## Accessibility
+
+Every icon button has a label and a tooltip. Page pill buttons name their page and say which is current. Live
+info is announced once, not on every tick. Increase Contrast strengthens the deck's outline.

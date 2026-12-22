@@ -1,0 +1,128 @@
+import AppKit
+import NotchCore
+import NotchShell
+
+/// Drives a real deck with made-up events and checks what happened. It does not move the
+/// pointer, so real hovering, swiping and dragging stay a manual check.
+struct SelfTest {
+    let shots: URL?
+    private let report = Report()
+
+    func run() async -> Bool {
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        await shell(front: front)
+        await CardChecks(report: report, shots: shots).run()
+        return report.passed
+    }
+
+    private func shell(front: pid_t?) async {
+        let one = StubCard("alpha"), two = StubCard("beta")
+        let registry = CardRegistry(cards: [one, two])
+        registry.startCards()
+        _ = await until { registry.runningCards.count == 2 }
+        let shell = DeckShell(registry: registry, watchesClicks: false)
+        shell.start()
+        defer { shell.stop() }
+        let check = report.check
+        guard let deck = shell.decks.first(where: { $0.model.geometry.hasNotch }) ?? shell.decks.first else {
+            return check("there is a deck", false)
+        }
+        let input = DeckInput(deck: deck)
+        let model = deck.model
+        report.context = { "phase \(model.phase), page \(model.page), last closed by: \(deck.closeReason)" }
+
+        check("one deck per display", shell.decks.count == NSScreen.screens.count)
+        check("closed window sits at the top center", abs(deck.panel.frame.midX - input.screenFrame.midX) <= 1
+              && deck.panel.frame.maxY == input.screenFrame.maxY && deck.panel.frame.height < 40)
+
+        input.pointer(inside: true)
+        await pause(80)
+        check("a brief pass does not open it", model.phase == .closed)
+        check("hovering opens it", await until { model.phase == .open })
+        await pause(400)
+        check("opening by hover does not take the keyboard", !deck.panel.isKeyWindow)
+        if let shots { await Capture.glass(deck.panel, to: shots.appending(path: "shell-home.png")) }
+
+        input.swipe(-260); check("one long swipe moves one page", model.page == .card("alpha"))
+        input.swipe(60); check("swiping back returns", model.page == .home)
+        input.press(.right); check("Right goes to the next page", model.page == .card("alpha"))
+        input.press(.left); input.press(.left); check("Left wraps around", model.page == .card("beta"))
+        input.press(.digit(1), .command); check("Command-1 shows Home", model.page == .home)
+        if let shots { await captureSettings(registry, to: shots.appending(path: "shell-settings.png")) }
+        input.press(.digit(7), .command); check("Command-7 has no page and does nothing", model.page == .home)
+        input.press(.digit(2), .command); check("a card hears that its page appeared", one.appearances.last == false)
+
+        deck.panel.makeKey()
+        await pause(100)
+        check("a click can give the deck the keyboard", deck.panel.isKeyWindow)
+        check("the front app never changed", NSWorkspace.shared.frontmostApplication?.processIdentifier == front)
+        input.press(.escape)
+        check("Escape closes it", model.phase == .closed)
+        check("closing gives the keyboard back", !deck.panel.isKeyWindow)
+        check("the window shrinks to the notch again", await until { deck.panel.frame == deck.closedFrame })
+
+        deck.open(.card("beta"), byShortcut: true)
+        check("a card's shortcut opens its page with the keyboard", model.page == .card("beta")
+              && deck.panel.isKeyWindow && two.appearances.last == true)
+        await pause(300)
+        input.focusFirstField()
+        input.press(.right)
+        check("arrow keys stay in a text field", model.page == .card("beta"))
+        input.pointer(inside: true); input.pointer(inside: false)
+        await pause(600)
+        check("leaving does not interrupt typing", model.phase == .open)
+        input.press(.escape)
+        check("Escape closes it from a text field", model.phase == .closed)
+        await pause(500)
+
+        check("a file drag shows the zones", input.drag(to: 150) && model.phase == .dropping)
+        check("left is the main zone", input.hoveredZone == "one")
+        _ = input.drag(to: 400); check("center is the second", input.hoveredZone == "two")
+        _ = input.drag(to: 540); check("right is the third", input.hoveredZone == "three")
+        check("a drop reaches the card and shows it", input.drop([URL(filePath: "/nonexistent/dummy.txt")], at: 400)
+              && one.dropped.count == 1 && one.dropped[0].zone == "two" && model.page == .card("alpha"))
+        input.pointer(inside: false)
+        check("leaving closes it", await until { model.phase == .closed })
+
+        registry.turnOff("alpha"); registry.turnOff("beta")
+        check("without a card for files, a drag is refused", !input.drag(to: 150) && model.phase == .closed)
+        registry.turnOn("alpha"); registry.turnOn("beta")
+        _ = await until { registry.runningCards.count == 2 }
+        await pause(400)
+
+        input.swipeDown()
+        check("swiping down on the notch opens it", model.phase == .open)
+        deck.close("test")
+        _ = await until { deck.panel.frame == deck.closedFrame }
+
+        let idle = deck.panel.frame
+        one.live = LiveInfo(urgency: 1, label: "Playing")
+        check("live info widens the closed notch", await until { deck.panel.frame.width == idle.width + (model.geometry.hasNotch ? 72 : 0) })
+        two.live = LiveInfo(style: .below, urgency: 9, label: "Volume 40 percent")
+        check("a more urgent change drops below it", await until { model.look == .below && deck.panel.frame.height > idle.height })
+        check("without taking the keyboard", !deck.panel.isKeyWindow)
+        input.pointer(inside: true)
+        await pause(300)
+        check("and without opening under the pointer", model.phase == .closed)
+        input.pointer(inside: false)
+        two.live = nil; one.live = nil
+        check("and leaves again", await until { deck.panel.frame == idle })
+
+        // Reduce Motion takes a different path through the view, so run the cycle on it too.
+        model.forceReduceMotion = true
+        deck.open()
+        input.press(.right)
+        await pause(300)
+        check("Reduce Motion: opens and changes page", model.phase == .open && model.page == .card("beta"))
+        deck.close("test")
+        check("Reduce Motion: closes to the notch", await until { deck.panel.frame == deck.closedFrame })
+    }
+
+    private func captureSettings(_ registry: CardRegistry, to url: URL) async {
+        let window = SettingsWindow(registry: registry, switches: [SettingSwitch("Open at login", isOn: { false }, set: { $0 }), SettingSwitch("Check for updates every day", isOn: { false }, set: { $0 })]).make()
+        window.orderFrontRegardless()
+        await pause(400)
+        Capture.save(window, to: url)
+        window.close()
+    }
+}

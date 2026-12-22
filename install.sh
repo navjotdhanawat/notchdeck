@@ -1,69 +1,34 @@
-#!/usr/bin/env bash
-# NotchDeck Installer Script
-# Usage: curl -fsSL https://notchdeck.app/api/install | bash
-set -e
+#!/bin/bash
+# Installs the latest NotchDeck: curl -fsSL https://notchdeck.app/install.sh | bash
+set -euo pipefail
 
-APP_NAME="NotchDeck"
-INSTALL_DIR="/Applications"
-DMG_PATH="/tmp/NotchDeck.dmg"
-DOWNLOAD_URL="${NOTCHDECK_DOWNLOAD_URL:-https://github.com/navjotdhanawat/notchdeck/releases/latest/download/NotchDeck.dmg}"
+main() {
+  local url="https://github.com/navjotdhanawat/notchdeck/releases/latest/download/NotchDeck.dmg"
+  local target="/Applications/NotchDeck.app" folder needs has
+  [[ "$(uname)" == Darwin ]] || { echo "NotchDeck needs a Mac."; exit 1; }
+  folder=$(mktemp -d)
+  trap 'hdiutil detach -quiet "'"$folder"'/volume" 2>/dev/null || true; rm -rf "'"$folder"'"' EXIT
 
-# Check OS
-if [[ "$(uname)" != "Darwin" ]]; then
-  echo "Error: NotchDeck is only supported on macOS."
-  exit 1
-fi
+  echo "Downloading NotchDeck…"
+  curl -fL --progress-bar "$url" -o "$folder/NotchDeck.dmg"
+  hdiutil attach -quiet -nobrowse -readonly -mountpoint "$folder/volume" "$folder/NotchDeck.dmg"
+  codesign --verify --deep --strict "$folder/volume/NotchDeck.app"
 
-echo ""
-echo "=========================================="
-echo "      NotchDeck macOS Installer           "
-echo "=========================================="
-echo ""
-echo "  Downloading latest ${APP_NAME}..."
-echo ""
+  needs=$(plutil -extract LSMinimumSystemVersion raw "$folder/volume/NotchDeck.app/Contents/Info.plist")
+  has=$(sw_vers -productVersion)
+  if (( ${has%%.*} < ${needs%%.*} )); then
+    echo "This version needs macOS $needs, and this Mac has $has."
+    echo "The last one for older Macs: https://github.com/navjotdhanawat/notchdeck/releases/tag/v0.3.1"
+    exit 1
+  fi
 
-# Download DMG
-curl -fsSL --progress-bar "${DOWNLOAD_URL}" -o "${DMG_PATH}"
+  osascript -e 'if application id "com.navjotdhanawat.NotchDeck" is running then quit application id "com.navjotdhanawat.NotchDeck"' >/dev/null 2>&1 || true
+  ditto "$folder/volume/NotchDeck.app" "$folder/NotchDeck.app"
+  rm -rf "$target"
+  mv "$folder/NotchDeck.app" "$target"
+  open "$target"
+  echo "NotchDeck is in Applications and running. Move the pointer to the notch."
+}
 
-if [ ! -f "${DMG_PATH}" ]; then
-  echo "Error: Download failed. Please try again or download manually from https://notchdeck.app"
-  exit 1
-fi
-
-echo ""
-echo "  Mounting disk image..."
-MOUNT_POINT=$(hdiutil attach "${DMG_PATH}" -nobrowse | grep -o '/Volumes/.*' | head -n 1)
-
-if [ -z "${MOUNT_POINT}" ] || [ ! -d "${MOUNT_POINT}/${APP_NAME}.app" ]; then
-  echo "Error: Failed to mount disk image."
-  rm -f "${DMG_PATH}"
-  exit 1
-fi
-
-echo "  Installing to ${INSTALL_DIR}/${APP_NAME}.app..."
-# If old app exists, remove it first
-if [ -d "${INSTALL_DIR}/${APP_NAME}.app" ]; then
-  rm -rf "${INSTALL_DIR}/${APP_NAME}.app"
-fi
-
-cp -R "${MOUNT_POINT}/${APP_NAME}.app" "${INSTALL_DIR}/"
-
-echo "  Unmounting disk image..."
-hdiutil detach "${MOUNT_POINT}" -quiet
-
-# Remove Gatekeeper quarantine flag so macOS doesn't block unsigned/ad-hoc app
-xattr -dr com.apple.quarantine "${INSTALL_DIR}/${APP_NAME}.app" 2>/dev/null || true
-
-# Cleanup temp DMG
-rm -f "${DMG_PATH}"
-
-echo ""
-echo "=========================================="
-echo "  🎉 ${APP_NAME} successfully installed!"
-echo "=========================================="
-echo ""
-echo "  Location: ${INSTALL_DIR}/${APP_NAME}.app"
-echo ""
-echo "  To launch NotchDeck, run:"
-echo "    open ${INSTALL_DIR}/${APP_NAME}.app"
-echo ""
+# All at the end, so a download that stops halfway runs nothing.
+main

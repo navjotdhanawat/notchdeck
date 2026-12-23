@@ -52,6 +52,8 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | Jump in VS Code 1.151.1 | pass, after a fix: two folders and a workspace, 12 of 12. Before it, a project opened through a link was not found |
 | Jumps in Cursor, WezTerm, kitty, and Ghostty 1.3 | todo, not installed here |
 | Limits from Codex with a subscription | todo |
+| Update from 1.0.0 to 1.1.0 | pass with a renamed copy and the real feed. On the owner's Mac the offer went unseen, see DECISIONS 72 |
+| The offer of the daily check over another app's window | fail in 1.1.0, one run: behind it. pass with the fix, one run. Over a full screen both were visible |
 
 ## G. Needs a person or a device
 

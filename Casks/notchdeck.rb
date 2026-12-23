@@ -1,6 +1,6 @@
 cask "notchdeck" do
-  version "1.1.0"
-  sha256 "e51c41cf382ebd7631e5ad6b9c874c4fa17c0fec5531ec2487604558534eb9c2"
+  version "1.1.1"
+  sha256 "110cfb969a5aab0c041a61bdfb9a4a757694195ccd65e87034060d3cc39300cb"
 
   url "https://github.com/navjotdhanawat/notchdeck/releases/download/v#{version}/NotchDeck.dmg"
   name "NotchDeck"

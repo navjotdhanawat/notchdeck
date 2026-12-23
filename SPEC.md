@@ -18,6 +18,8 @@ behavior is checked story by story in [docs/STORIES.md](docs/STORIES.md).
 - Dragging files over it shows three drop zones: Keep, AirDrop, Zip.
 - Works above full-screen apps. In full screen on a display without a notch the pill hides.
 - Rebuilds itself when displays change and after wake.
+- A switch in Settings leaves external displays without a deck. It is on at first. Without a built-in
+  display in use, as with the lid closed, the main display keeps its deck.
 
 ## Cards, version 1
 

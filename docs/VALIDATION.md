@@ -55,6 +55,15 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | Update from 1.0.0 to 1.1.0 | pass with a renamed copy and the real feed. On the owner's Mac the offer went unseen, see DECISIONS 72 |
 | The offer of the daily check over another app's window | fail in 1.1.0, one run: behind it. pass with the fix, one run. Over a full screen both were visible |
 
+## 1.2
+
+| Check | Result |
+| --- | --- |
+| Unit tests | pass, 147 tests |
+| Self-test of the release build | pass, 94 checks, second run. The first failed on 2 checks because another app took the keyboard while the Mac was in use |
+| The switch for external displays on a running deck | pass with the built-in display only: its deck survives both ways |
+| The switch with a real external display, unplugging it, and the lid closed | todo, none connected here |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

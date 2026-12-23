@@ -46,7 +46,9 @@ Status: done
 ### S-004 Use the deck on any display
 As the user, I get the deck on displays with and without a notch.
 - [unit] Notch size comes from NSScreen; without a notch the pill geometry is used.
-- [manual] Plugging in, unplugging, full screen and wake all leave one deck per display.
+- [unit] Settings can leave external displays out. With the lid closed the main display keeps its deck.
+- [manual] Plugging in, unplugging, full screen and wake all leave one deck per display, or only the
+  built-in one with the switch off.
 UX:
 - Flow: same as S-002
 - Surface: pill at top center when there is no notch

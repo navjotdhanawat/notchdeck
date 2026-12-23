@@ -162,3 +162,6 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
 72. **An offered update goes on top of other windows.** Sparkle opens it behind the app in front when the
     app has no Dock icon, and the update from 1.0.0 went unseen that way. It takes the keyboard only when
     the owner asked for the check. `--update quietly` tests it against the real feed, on a visible screen.
+73. **External displays can be left without a deck, all or none.** The switch is on, so nothing changes for
+    anyone who has the app. With the lid closed the deck stays on the main display, or it could not be
+    reached. A choice per display would need a list of displays that come and go, and nobody asked for one.

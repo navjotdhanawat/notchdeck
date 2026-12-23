@@ -133,10 +133,22 @@ struct SelfTest {
         check("Reduce Motion: opens and changes page", model.phase == .open && model.page == .card("beta"))
         deck.close("test")
         check("Reduce Motion: closes to the notch", await until { deck.panel.frame == deck.closedFrame })
+
+        // With one display this only shows that its deck survives the switch.
+        shell.showsOnExternalDisplays = false
+        let builtIn = NSScreen.screens.filter { CGDisplayIsBuiltin($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0) != 0 }
+        check("without external displays only the built-in one keeps its deck", shell.decks.count == max(1, builtIn.count) && shell.decks.contains { $0 === deck })
+        shell.showsOnExternalDisplays = true
+        check("and back on, every display has one", shell.decks.count == NSScreen.screens.count && shell.decks.contains { $0 === deck })
     }
 
     private func captureSettings(_ registry: CardRegistry, to url: URL) async {
-        let window = SettingsWindow(registry: registry, switches: [SettingSwitch("Open at login", isOn: { false }, set: { $0 }), SettingSwitch("Check for updates every day", isOn: { false }, set: { $0 })]).make()
+        let window = SettingsWindow(registry: registry, switches: [
+            SettingSwitch("Open at login", isOn: { false }, set: { $0 }),
+            SettingSwitch("Show on external displays", isOn: { true }, set: { $0 }),
+            SettingSwitch("Haptic feedback on the trackpad", isOn: { true }, set: { $0 }),
+            SettingSwitch("Check for updates every day", isOn: { false }, set: { $0 }),
+        ]).make()
         window.orderFrontRegardless()
         await pause(400)
         Capture.save(window, to: url)

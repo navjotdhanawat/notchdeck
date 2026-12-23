@@ -47,8 +47,8 @@ struct GeometryTests {
     }
 
     @Test func usesThePillWithoutANotch() {
-        #expect(NotchGeometry(screenWidth: 1920, left: nil, right: nil, topInset: 0) == .pill)
-        #expect(NotchGeometry(screenWidth: 100, left: CGRect(x: 0, y: 0, width: 60, height: 9), right: CGRect(x: 60, y: 0, width: 60, height: 9), topInset: 9) == .pill)
+        #expect(NotchGeometry(screenWidth: 1920, left: nil, right: nil, topInset: 0) == .drawn)
+        #expect(NotchGeometry(screenWidth: 100, left: CGRect(x: 0, y: 0, width: 60, height: 9), right: CGRect(x: 60, y: 0, width: 60, height: 9), topInset: 9) == .drawn)
     }
 
     @Test func externalDisplaysCanBeLeftOut() {
@@ -126,8 +126,8 @@ struct PageTests {
         card.live = LiveInfo(style: .below, urgency: 1, label: "x")
         #expect(model.look == .below)
         #expect(model.size(of: .below).height == 76)
-        model.geometry = .pill
-        #expect(model.size(of: .beside).width == NotchGeometry.pill.width)
+        model.geometry = .drawn
+        #expect(model.size(of: .beside).width == NotchGeometry.drawn.width)
     }
 }
 

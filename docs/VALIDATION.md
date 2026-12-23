@@ -60,9 +60,10 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | Check | Result |
 | --- | --- |
 | Unit tests | pass, 147 tests |
-| Self-test of the release build | pass, 94 checks, second run. The first failed on 2 checks because another app took the keyboard while the Mac was in use |
-| The switch for external displays on a running deck | pass with the built-in display only: its deck survives both ways |
-| The switch with a real external display, unplugging it, and the lid closed | todo, none connected here |
+| Self-test of the release build | pass, 93 checks. Other runs failed on 1 or 2 keyboard steps when another app came forward. Once that was Godot, started every few seconds by something else, with nobody at the Mac |
+| The deck on a real external display, 1920 by 1080 | pass: drawn at the top edge, filmed opening, changing its page and closing |
+| Smoothness, filmed on both displays | pass: frames at most 33 ms apart on the built-in and 27 ms on the external display. Before, up to 53 ms on the external one |
+| The switch for external displays, unplugging, the lid closed, a restart | todo, by the owner |
 
 ## G. Needs a person or a device
 

@@ -31,7 +31,7 @@ NotchDeck is not notarized by Apple, so macOS stops a copy downloaded with a bro
 start. Allow it in System Settings > Privacy & Security > Open Anyway.
 
 It has no Dock icon. Look for it at the notch and in the menu bar. On a display without a notch it is
-a small floating pill. Settings can leave it out on external displays, and turn cards on, off and around.
+a small notch drawn at the top edge. Settings can leave it out on external displays, and turn cards on, off and around.
 
 **Coming from NotchDeck 0.3 or earlier?** This is a new app under the same name. Open Agents and press
 Connect: the hooks of the old version are replaced, and you see the change first. Not carried over:

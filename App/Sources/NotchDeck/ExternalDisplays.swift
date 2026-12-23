@@ -1,6 +1,6 @@
 import Foundation
 
-/// Whether the deck shows on displays that are plugged in, as a pill. On until the owner turns it off.
+/// Whether the deck shows on displays that are plugged in. On until the owner turns it off.
 enum ExternalDisplays {
     private static let key = "externalDisplaysAreOff"
     static var isOn: Bool { !UserDefaults.standard.bool(forKey: key) }

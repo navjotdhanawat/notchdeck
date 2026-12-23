@@ -60,7 +60,7 @@ Radii: deck 32, tile 14, row 8. Buttons and pills are fully round.
 - Agents: the same row says who asks and what for. After 5 seconds it shrinks to an amber hand
   beside the notch, which stays until the question is answered.
 - With four widgets on Home the wide ones shrink equally, so the flexible one keeps 160 pt.
-- No notch: the same, from a floating pill.
+- No notch: the same, from a small notch drawn at the top edge. It touches the edge, with no gap.
 
 | Page | Holds |
 | --- | --- |
@@ -77,7 +77,10 @@ Radii: deck 32, tile 14, row 8. Buttons and pills are fully round.
 | open | The deck grows from the notch, soft spring | 300 ms | Fade |
 | close | Returns, no bounce | 220 ms | Fade |
 | page | Pages slide sideways, the deck resizes | 280 ms | Cross-fade |
+| pill | The page pill, once the deck has come down to it | 180 ms, 140 ms later | Fade |
 | hover | Fills | 120 ms | Same |
+
+The deck is one solid black shape while it moves. Its lower edge turns to glass once it stands still.
 
 The waveform is the only thing that loops while closed. Core Animation runs it outside the app.
 It stops when paused and with Reduce Motion.
@@ -97,18 +100,10 @@ shortcut. A deck opened by hover leaves the keyboard with the app you are typing
 
 The pointer counts as on the deck over the deck and the page pill, not over the empty part of the window.
 
-## Feel and sound
+## Sound
 
-| What happens | Trackpad | Sound |
-| --- | --- | --- |
-| The deck opens by hover or swipe, a swipe turns the page | Light tick | None |
-| A dragged file reaches another target | Light tick | None |
-| Files are dropped, a slider reaches an end | Stronger tick | None |
-| An agent needs you, or stopped with an error | None | Ping, if sounds are on |
-| An agent finished | None | Glass, if sounds are on |
-
-Ticks answer a finger that is moving. Clicks and keys have their own feel, so they get none. Ticks are on
-and sounds are off until changed in Settings.
+An agent that needs you, or stopped with an error, plays Ping. One that finished plays Glass. Sounds are off
+until changed in Settings. Nothing else makes a sound, and nothing ticks on the trackpad.
 
 ## File drag
 

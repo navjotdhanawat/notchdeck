@@ -21,8 +21,7 @@ struct SelfTest {
         let registry = CardRegistry(cards: [one, two])
         registry.startCards()
         _ = await until { registry.runningCards.count == 2 }
-        var ticks: [Haptics.Tick] = []
-        let shell = DeckShell(registry: registry, followsPointer: false, haptics: Haptics { ticks.append($0) })
+        let shell = DeckShell(registry: registry, followsPointer: false)
         shell.start()
         defer { shell.stop() }
         let check = report.check
@@ -40,14 +39,14 @@ struct SelfTest {
         input.pointer(inside: true)
         await pause(80)
         check("a brief pass does not open it", model.phase == .closed)
-        check("hovering opens it with one tick", await until { model.phase == .open } && ticks == [.step])
+        check("hovering opens it", await until { model.phase == .open })
         await pause(400)
         check("opening by hover does not take the keyboard", !deck.panel.isKeyWindow)
         if let shots { await Capture.glass(deck.panel, to: shots.appending(path: "shell-home.png")) }
 
-        input.swipe(-260); check("one long swipe moves one page, with one tick", model.page == .card("alpha") && ticks.count == 2)
+        input.swipe(-260); check("one long swipe moves one page", model.page == .card("alpha"))
         input.swipe(60); check("swiping back returns", model.page == .home)
-        input.press(.right); check("Right goes to the next page, without a tick", model.page == .card("alpha") && ticks.count == 3)
+        input.press(.right); check("Right goes to the next page", model.page == .card("alpha"))
         input.press(.left); input.press(.left); check("Left wraps around", model.page == .card("beta"))
         input.press(.digit(1), .command); check("Command-1 shows Home", model.page == .home)
         if let shots { await captureSettings(registry, to: shots.appending(path: "shell-settings.png")) }
@@ -90,14 +89,12 @@ struct SelfTest {
         check("Escape closes it from a text field", model.phase == .closed)
         await pause(500)
 
-        ticks = []
         check("a file drag shows the zones", input.drag(to: 150) && model.phase == .dropping)
         check("left is the main zone", input.hoveredZone == "one")
         _ = input.drag(to: 400); check("center is the second", input.hoveredZone == "two")
         _ = input.drag(to: 540); check("right is the third", input.hoveredZone == "three")
         check("a drop reaches the card and shows it", input.drop([URL(filePath: "/nonexistent/dummy.txt")], at: 400)
               && one.dropped.count == 1 && one.dropped[0].zone == "two" && model.page == .card("alpha"))
-        check("each new zone and the drop can be felt", ticks.filter { $0 == .step }.count >= 3 && ticks.last == .drop)
         input.pointer(inside: false)
         check("leaving closes it", await until { model.phase == .closed })
 
@@ -146,7 +143,6 @@ struct SelfTest {
         let window = SettingsWindow(registry: registry, switches: [
             SettingSwitch("Open at login", isOn: { false }, set: { $0 }),
             SettingSwitch("Show on external displays", isOn: { true }, set: { $0 }),
-            SettingSwitch("Haptic feedback on the trackpad", isOn: { true }, set: { $0 }),
             SettingSwitch("Check for updates every day", isOn: { false }, set: { $0 }),
         ]).make()
         window.orderFrontRegardless()

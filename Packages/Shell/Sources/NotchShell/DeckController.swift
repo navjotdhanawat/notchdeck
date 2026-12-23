@@ -24,12 +24,11 @@ public final class DeckController {
     /// Why the deck last closed, for the self-test.
     public private(set) var closeReason = ""
 
-    init(screen: NSScreen, registry: CardRegistry, followsPointer: Bool = true, haptics: Haptics = .none) {
+    init(screen: NSScreen, registry: CardRegistry, followsPointer: Bool = true) {
         screenFrame = screen.frame
         displayID = screen.displayID
         self.followsPointer = followsPointer
         let model = DeckModel(registry: registry, geometry: NotchGeometry(screen: screen))
-        model.haptics = haptics
         self.model = model
         container = DeckContainer(content: DeckView(model: model))
         panel.contentView = container
@@ -112,7 +111,6 @@ public final class DeckController {
                 try? await Task.sleep(for: .milliseconds(150))
                 guard !Task.isCancelled, let self else { return }
                 open()
-                model.haptics(.step)
             }
         } else {
             scheduleClose(after: .milliseconds(350))
@@ -175,10 +173,7 @@ public final class DeckController {
             model.phase = .dropping
         }
         let zone = zone(at: point)
-        if model.hoveredZone != zone {
-            model.hoveredZone = zone
-            if zone != nil { model.haptics(.step) }
-        }
+        if model.hoveredZone != zone { model.hoveredZone = zone }
         return true
     }
 
@@ -196,7 +191,6 @@ public final class DeckController {
         model.phase = .open
         model.show(.card(receiver.id))
         receiver.drop(urls, on: zone)
-        model.haptics(.drop)
         return true
     }
 
@@ -224,7 +218,7 @@ public final class DeckController {
         if model.phase == .closed {
             // Swiping down on the notch opens it, with natural scrolling on or off.
             let down = event.isDirectionInvertedFromDevice ? event.scrollingDeltaY : -event.scrollingDeltaY
-            if down > 4 { swiped = true; open(); model.haptics(.step) }
+            if down > 4 { swiped = true; open() }
             return true
         }
         guard model.phase == .open else { return false }
@@ -234,7 +228,6 @@ public final class DeckController {
         if abs(swipe) > 30 {
             swiped = true
             model.step(swipe < 0 ? 1 : -1)
-            model.haptics(.step)
         }
         return true
     }
@@ -276,8 +269,6 @@ public final class DeckController {
     var openFrame: NSRect { frame(for: .dropping) }
 
     func frame(for look: DeckModel.Look) -> NSRect {
-        let geometry = model.geometry
-        let inset = geometry.hasNotch ? 0 : DeckLayout.pillInset
         var size: CGSize
         switch look {
         case .open, .dropping:
@@ -285,9 +276,9 @@ public final class DeckController {
                           height: DeckLayout.maxHeight + DeckLayout.pillGap + DeckLayout.pillHeight + DeckLayout.margin)
         case .idle, .beside, .below:
             size = model.size(of: look)
-            size.width += DeckOutline.flare(look: look, geometry: geometry) * 2
+            size.width += DeckOutline.flare(look: look) * 2
         }
-        let width = size.width.rounded(.up), height = size.height + inset
+        let width = size.width.rounded(.up), height = size.height
         return NSRect(x: (screenFrame.midX - width / 2).rounded(), y: screenFrame.maxY - height, width: width, height: height)
     }
 }

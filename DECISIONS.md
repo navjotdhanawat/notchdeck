@@ -126,7 +126,7 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     by up to 96 pt, away from the pointer that had just clicked it.
 60. **The deck is nearly solid.** The clearer glass looked good over a wallpaper, but over a white web
     page the text behind it could be read.
-61. **Ticks for movement, sounds only for agents.** A sound for opening or swiping would play hundreds of
+61. **Ticks for movement, sounds only for agents.** The ticks are gone since 1.2, see 76. A sound for opening or swiping would play hundreds of
     times a day. Agents finish while you look elsewhere, so there a sound has a use, with a different one
     for needing you. Haptics go through a closure from the app, so the shell stays free of system calls.
 62. **Agent activity uses the agent's own description of a command**, but a permission question always
@@ -165,3 +165,10 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
 73. **External displays can be left without a deck, all or none.** The switch is on, so nothing changes for
     anyone who has the app. With the lid closed the deck stays on the main display, or it could not be
     reached. A choice per display would need a list of displays that come and go, and nobody asked for one.
+74. **Displays without a notch get one drawn at the edge**, at the owner's request after seeing the floating
+    pill on a real display. One outline for every display also removed the pill's own shape and its gap.
+75. **The deck is solid black while it moves and turns to glass afterwards.** Its surface used to change from
+    a black shape to glass while opening, so instead of growing it faded in at full size, and the closed
+    notch slid aside as the window grew. Frames were up to 53 ms apart on a real external display. `--motion`
+    films it on every display; look at that after any change to opening, pages or closing.
+76. **No haptic feedback.** The owner tried it and did not like it. The switch in Settings is gone too.

@@ -16,13 +16,11 @@ public final class DeckShell {
 
     /// The self-test turns `followsPointer` off, so whoever uses the Mac meanwhile does not disturb it.
     private let followsPointer: Bool
-    private let haptics: Haptics
 
-    public init(registry: CardRegistry, showsOnExternalDisplays: Bool = true, followsPointer: Bool = true, haptics: Haptics = .none) {
+    public init(registry: CardRegistry, showsOnExternalDisplays: Bool = true, followsPointer: Bool = true) {
         self.showsOnExternalDisplays = showsOnExternalDisplays
         self.registry = registry
         self.followsPointer = followsPointer
-        self.haptics = haptics
     }
 
     public func start() {
@@ -31,7 +29,7 @@ public final class DeckShell {
         let workspace = NSWorkspace.shared.notificationCenter
         observe(.default, NSApplication.didChangeScreenParametersNotification) { $0.rebuild() }
         observe(workspace, NSWorkspace.didWakeNotification) { $0.rebuild() }
-        observe(workspace, NSWorkspace.activeSpaceDidChangeNotification) { $0.hidePillsInFullScreen() }
+        observe(workspace, NSWorkspace.activeSpaceDidChangeNotification) { $0.hideDrawnNotchesInFullScreen() }
         observe(.default, NSWindow.didResignKeyNotification) { shell in
             // Which window is key next is known only after this event.
             Task { for deck in shell.decks { deck.keyWindowChanged() } }
@@ -80,14 +78,14 @@ public final class DeckShell {
                 deck.panel.orderFrontRegardless()
                 kept.append(deck)
             } else {
-                let deck = DeckController(screen: screen, registry: registry, followsPointer: followsPointer, haptics: haptics)
+                let deck = DeckController(screen: screen, registry: registry, followsPointer: followsPointer)
                 deck.model.openSettings = openSettings
                 kept.append(deck)
             }
         }
         for deck in decks where !kept.contains(where: { $0 === deck }) { deck.remove() }
         decks = kept
-        hidePillsInFullScreen()
+        hideDrawnNotchesInFullScreen()
     }
 
     /// With the lid closed, or on a Mac without a display of its own, there is no built-in one. The deck
@@ -98,12 +96,12 @@ public final class DeckShell {
         return builtIn.isEmpty ? Array(all.prefix(1)) : builtIn
     }
 
-    /// A notch is always there. A pill would float over a film, so it hides.
-    private func hidePillsInFullScreen() {
-        let pills = decks.filter { !$0.model.geometry.hasNotch }
-        guard !pills.isEmpty else { return }
+    /// A real notch is always there. A drawn one would lie over a film, so it hides.
+    private func hideDrawnNotchesInFullScreen() {
+        let drawn = decks.filter { !$0.model.geometry.hasNotch }
+        guard !drawn.isEmpty else { return }
         let windows = FullScreen.windowFrames()
-        for deck in pills {
+        for deck in drawn {
             if FullScreen.covers(CGDisplayBounds(deck.displayID), windows: windows) {
                 deck.close("full screen")
                 deck.panel.orderOut(nil)

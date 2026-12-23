@@ -7,6 +7,9 @@ public struct DeckView: View {
     let model: DeckModel
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
+    /// The deck has arrived and stands still.
+    @State private var isSettled = false
+
     public init(model: DeckModel) { self.model = model }
 
     private var motion: Motion { Motion(reduced: systemReduceMotion || model.forceReduceMotion) }
@@ -28,16 +31,26 @@ public struct DeckView: View {
             if case .open(let size) = look, model.pages.count > 1 {
                 PagePill(model: model)
                     .offset(y: size.height + DeckLayout.pillGap)
-                    .transition(motion.reduced ? .opacity : .opacity.combined(with: .offset(y: -20)))
+                    .transition(motion.reduced ? .opacity : .asymmetric(
+                        // Not before the deck has come down to it.
+                        insertion: .opacity.combined(with: .offset(y: -20)).animation(motion.pill),
+                        removal: .opacity.animation(motion.hover)))
             }
         }
+        // Equally wide in every look, and placed without animation. Otherwise the deck slides in from the
+        // side when the window around it grows.
+        .frame(width: DeckLayout.width + DeckLayout.margin * 2, alignment: .top)
         .animation(model.phase == .closed ? motion.close : motion.open, value: look)
         .animation(motion.page, value: model.page)
+        .geometryGroup()
+        .task(id: look.isLarge) {
+            isSettled = false
+            guard look.isLarge, (try? await Task.sleep(for: Motion.openDuration)) != nil else { return }
+            isSettled = true
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, model.geometry.hasNotch ? 0 : DeckLayout.pillInset)
         .environment(\.colorScheme, .dark)
         .environment(\.closeDeck, model.close)
-        .environment(\.haptics, model.haptics)
     }
 
     private struct FadeKey: Hashable {
@@ -50,9 +63,8 @@ public struct DeckView: View {
     }
 
     private func deck(_ look: DeckModel.Look) -> some View {
-        let geometry = model.geometry
         let size = model.size(of: look)
-        let shape = DeckOutline(look: look, geometry: geometry)
+        let shape = DeckOutline(look: look)
         return ZStack(alignment: .top) {
             switch look {
             case .idle:
@@ -71,8 +83,10 @@ public struct DeckView: View {
         .frame(width: size.width, height: size.height, alignment: .top)
         .padding(.horizontal, shape.flare)
         .clipShape(shape.outline)
-        .background { DeckSurface(shape.outline, glass: shape.isLarge) }
-        .shadow(color: .black.opacity(shape.isLarge ? 0.35 : 0), radius: 12, y: 4)
+        .background {
+            DeckSurface(shape.outline, glass: shape.isLarge && isSettled)
+                .shadow(color: .black.opacity(shape.isLarge ? 0.35 : 0), radius: 12, y: 4)
+        }
     }
 }
 
@@ -82,20 +96,19 @@ struct DeckOutline {
     let isLarge: Bool
     let outline: TrayShape
 
-    init(look: DeckModel.Look, geometry: NotchGeometry) {
+    init(look: DeckModel.Look) {
         let corner: CGFloat
         switch look {
         case .open, .dropping: corner = Radius.deck; isLarge = true
         case .below: corner = 24; isLarge = false
-        case .idle, .beside: corner = geometry.hasNotch ? 10 : geometry.height / 2; isLarge = false
+        case .idle, .beside: corner = 10; isLarge = false
         }
-        flare = Self.flare(look: look, geometry: geometry)
-        outline = TrayShape(flare: flare, topCorner: geometry.hasNotch ? 0 : corner, corner: corner)
+        flare = Self.flare(look: look)
+        outline = TrayShape(flare: flare, corner: corner)
     }
 
-    static func flare(look: DeckModel.Look, geometry: NotchGeometry) -> CGFloat {
-        guard geometry.hasNotch else { return 0 }
-        return switch look { case .idle, .beside: 6; case .below, .open, .dropping: 10 }
+    static func flare(look: DeckModel.Look) -> CGFloat {
+        switch look { case .idle, .beside: 6; case .below, .open, .dropping: 10 }
     }
 }
 

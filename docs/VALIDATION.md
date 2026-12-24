@@ -69,10 +69,17 @@ Code or Codex, nothing published, no key other than a throwaway one.
 The owner's installed 1.1.0 became 1.2.0 through its own updater on 2026-12-24: identical to the release,
 running, settings unchanged. From 1.1.1 it has not been tried.
 
-## 1.2.1
+## 1.3
 
 | Check | Result |
 | --- | --- |
+| Unit tests | pass, 153 tests |
+| Self-test of the release build | pass, every check, on the first run |
+| The bounce, filmed on the built-in display | pass: 11% past on opening, 14% on pages, 5 to 6% on closing. Nothing cut off, no gap at the top, frames at most 33 ms apart |
+| Reduce Motion, filmed | pass, only fades |
+| Clicks beside the open deck | pass: macOS names the window below from 11 pt beside it. Not clicked by a person |
+| How it feels | approved by the owner on 2026-12-24 |
+| The bounce on an external display | todo, none was connected |
 | Settings can check for updates | pass in the self-test, which clicks the button. The button with the real updater behind it: todo |
 
 ## G. Needs a person or a device

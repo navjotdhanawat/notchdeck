@@ -172,3 +172,5 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     notch slid aside as the window grew. Frames were up to 53 ms apart on a real external display. `--motion`
     films it on every display; look at that after any change to opening, pages or closing.
 76. **No haptic feedback.** The owner tried it and did not like it. The switch in Settings is gone too.
+77. **Check for Updates is in Settings too.** On a full menu bar the notch hides the app's icon, and its menu
+    was the only place with the command. The deck itself always leads to Settings.

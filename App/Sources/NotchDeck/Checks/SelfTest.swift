@@ -49,7 +49,8 @@ struct SelfTest {
         input.press(.right); check("Right goes to the next page", model.page == .card("alpha"))
         input.press(.left); input.press(.left); check("Left wraps around", model.page == .card("beta"))
         input.press(.digit(1), .command); check("Command-1 shows Home", model.page == .home)
-        if let shots { await captureSettings(registry, to: shots.appending(path: "shell-settings.png")) }
+        // The menu's icon can be behind the notch, so Settings has to have the command too.
+        check("Settings can check for updates", await updatesFromSettings(registry, shot: shots?.appending(path: "shell-settings.png")))
         input.press(.digit(7), .command); check("Command-7 has no page and does nothing", model.page == .home)
         input.press(.digit(2), .command); check("a card hears that its page appeared", one.appearances.last == false)
 
@@ -139,15 +140,27 @@ struct SelfTest {
         check("and back on, every display has one", shell.decks.count == NSScreen.screens.count && shell.decks.contains { $0 === deck })
     }
 
-    private func captureSettings(_ registry: CardRegistry, to url: URL) async {
+    private func updatesFromSettings(_ registry: CardRegistry, shot: URL?) async -> Bool {
+        var asked = 0
         let window = SettingsWindow(registry: registry, switches: [
             SettingSwitch("Open at login", isOn: { false }, set: { $0 }),
             SettingSwitch("Show on external displays", isOn: { true }, set: { $0 }),
             SettingSwitch("Check for updates every day", isOn: { false }, set: { $0 }),
-        ]).make()
+        ], commands: [AppCommand("Check for Updates…") { asked += 1 }]).make()
         window.orderFrontRegardless()
         await pause(400)
-        Capture.save(window, to: url)
+        if let shot { Capture.save(window, to: shot) }
+        // Clicks down the left side of the first section, where only the button does something.
+        for y in stride(from: 60.0, to: 220, by: 10) where asked == 0 {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let place = NSPoint(x: 80, y: window.frame.height - y)
+                if let event = NSEvent.mouseEvent(with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { window.sendEvent(event) }
+            }
+            await pause(20)
+        }
+        let answered = await until { asked == 1 }
         window.close()
+        return answered
     }
 }

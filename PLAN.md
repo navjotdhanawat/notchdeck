@@ -34,7 +34,6 @@ was not available.
 - A second display, a display without a notch, full-screen apps, sleep and wake.
 - Hearing the app with VoiceOver. Labels and actions are set, but nobody listened to them.
 - Open at login.
-- An update with the real key and a published release.
 - Agents in a real terminal window, and showing the exact tab in iTerm2, Terminal, WezTerm, kitty and Ghostty 1.3.
 - Cursor, which is not installed here. VS Code, which it is made from, was tried.
 - What is left of a Codex subscription. The session files here have no numbers in them.
@@ -48,7 +47,7 @@ This app replaces the first NotchDeck, which only handled coding agents. No code
 | # | Milestone | Finished when | Status |
 | --- | --- | --- | --- |
 | 9 | Agents | Sessions, questions and plans of Claude Code and Codex. Hook changes shown before they are made. | done, real terminals to be tried |
-| 10 | One product | Same name, bundle id and download as the first NotchDeck, so its users can move over. Updates. | done, a real update to be tried |
+| 10 | One product | Same name, bundle id and download as the first NotchDeck, so its users can move over. Updates. | done |
 | 11 | Repository | Pull request that replaces the old code in the public repository | open |
 | 12 | Website | New site from scratch, no tracking | done, not live yet |
 | 13 | Release | Owner merges and publishes | todo |

@@ -66,6 +66,15 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | The switch for external displays, on a real one | pass, tried by the owner on 2026-12-23 |
 | With the switch off: unplugging, the lid closed, a restart | handed to the owner with the switch, not confirmed one by one |
 
+The owner's installed 1.1.0 became 1.2.0 through its own updater on 2026-12-24: identical to the release,
+running, settings unchanged. From 1.1.1 it has not been tried.
+
+## 1.2.1
+
+| Check | Result |
+| --- | --- |
+| Settings can check for updates | pass in the self-test, which clicks the button. The button with the real updater behind it: todo |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

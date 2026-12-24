@@ -185,3 +185,6 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
 79. **The panel never sets `ignoresMouseEvents` to false.** Setting it at all, even to false, makes macOS give the
     window every click in its clear part too, so the room around the deck blocked the apps under it. Left alone,
     clicks reach them from about 10 pt beside the deck, where its shadow has faded. `--motion` checks it.
+80. **Downloads are counted by GitHub, and nothing else is.** `scripts/stats.py` shows them with the views of the
+    project page. The app and the website stay without analytics, as the README promises. The numbers are kept in
+    `~/Library/Application Support/NotchDeck Stats`, because GitHub forgets views after 14 days.

@@ -6,6 +6,17 @@
         <description>Most recent updates for NotchDeck macOS app.</description>
         <language>en</language>
         <item>
+            <title>Version 1.4.0</title>
+            <pubDate>Thu, 24 Dec 2026 18:54:13 -0000</pubDate>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/navjotdhanawat/notchdeck/releases/download/v1.4.0/NotchDeck.dmg"
+                sparkle:version="212"
+                sparkle:shortVersionString="1.4.0"
+                sparkle:edSignature="EymQdCCM6VMLphCnD+l0ajbMNmmH11m3l5wKgINuboPmMtFPPJvuh4lSwuTIs1/cXInrnlsAUuoipEQjBI05DQ==" length="4796674"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 1.3.0</title>
             <pubDate>Thu, 24 Dec 2026 16:53:30 -0000</pubDate>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>

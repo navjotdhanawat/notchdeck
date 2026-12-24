@@ -82,6 +82,18 @@ running, settings unchanged. From 1.1.1 it has not been tried.
 | The bounce on an external display | todo, none was connected |
 | Settings can check for updates | pass in the self-test, which clicks the button. The button with the real updater behind it: todo |
 
+## 1.4
+
+| Check | Result |
+| --- | --- |
+| Unit tests | pass, 153 tests |
+| Self-test of the release build | pass, every check, on the first run |
+| The gear opens Settings at the card in front, also with one card on | pass in the self-test, which clicks it. Pictures of every page looked at |
+| Command-Comma, and Settings back at the top from Home | pass in the self-test |
+| The update from 1.2.0 to 1.3.0 through the app's own updater | pass on the owner's Mac on 2026-12-24 |
+| The update from 1.3.0 to 1.4.0 | todo, after publishing |
+| The gear with a real pointer, on an external display, with VoiceOver | todo |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

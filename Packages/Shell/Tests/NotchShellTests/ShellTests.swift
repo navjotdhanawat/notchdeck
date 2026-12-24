@@ -1,4 +1,5 @@
 import NotchCore
+import NotchDesign
 import SwiftUI
 import Testing
 @testable import NotchShell
@@ -128,6 +129,35 @@ struct PageTests {
         #expect(model.size(of: .below).height == 76)
         model.geometry = .drawn
         #expect(model.size(of: .beside).width == NotchGeometry.drawn.width)
+    }
+}
+
+/// A spring goes past its size for a moment. What the window has no room for would be cut off.
+struct BounceTests {
+    private func past(_ spring: Spring) -> CGFloat {
+        CGFloat(stride(from: 0, through: 1, by: 0.001).map { spring.value(target: 1.0, time: $0) }.max() ?? 0) - 1
+    }
+
+    @Test func theOpenWindowHasRoomForIt() {
+        let flares = 2 * DeckOutline.flare(look: .dropping)
+        let wider = (DeckLayout.width + flares) * past(Motion.opening)
+        #expect((flares + wider) / 2 <= DeckLayout.margin)
+        let taller = DeckLayout.maxHeight * max(past(Motion.opening), past(Motion.paging))
+        #expect(taller <= DeckLayout.margin, "the page pill moves along with the deck")
+    }
+
+    @Test func theClosedWindowHasRoomForLiveInfo() async {
+        let registry = await running([StubCard("a")]), bounce = past(Motion.widening)
+        for geometry in [NotchGeometry.drawn, notch] {
+            let model = DeckModel(registry: registry, geometry: geometry)
+            let idle = model.size(of: .idle)
+            for look in [DeckModel.Look.beside, .below] {
+                let size = model.size(of: look)
+                let flares = DeckOutline.flare(look: look) - DeckOutline.flare(look: .idle)
+                #expect(((size.width - idle.width) / 2 + flares) * bounce <= DeckLayout.bounce)
+                #expect((size.height - idle.height) * bounce <= DeckLayout.bounce)
+            }
+        }
     }
 }
 

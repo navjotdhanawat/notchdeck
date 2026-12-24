@@ -174,3 +174,14 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
 76. **No haptic feedback.** The owner tried it and did not like it. The switch in Settings is gone too.
 77. **Check for Updates is in Settings too.** On a full menu bar the notch hides the app's icon, and its menu
     was the only place with the command. The deck itself always leads to Settings.
+78. **What moves bounces, and clearly.** The owner asked for smoother motion with a bounce, saw a preview that went
+    5% past, and asked for more. Opening now goes 12% past, pages 15%, live info 16%, buttons 23%. The deck still
+    reaches its size as fast as before. Closing goes 6% past, because the window lies over the menu bar until it is
+    done: that wait went from 320 to 520 ms. The window got 32 pt more room on each side, all of it clear. Colors
+    keep a plain ease, and Reduce Motion keeps its fades.
+    Filmed on the built-in display: 11% past on opening, 14% on pages, 5 to 6% on closing.
+    What a card swaps while its page resizes fades in 200 ms instead: springs rest late, and until then the old
+    text field took the next key press. The self-test caught it.
+79. **The panel never sets `ignoresMouseEvents` to false.** Setting it at all, even to false, makes macOS give the
+    window every click in its clear part too, so the room around the deck blocked the apps under it. Left alone,
+    clicks reach them from about 10 pt beside the deck, where its shadow has faded. `--motion` checks it.

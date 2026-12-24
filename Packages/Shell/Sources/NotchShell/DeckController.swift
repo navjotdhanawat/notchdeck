@@ -13,6 +13,7 @@ public final class DeckController {
 
     private var pending: Task<Void, Never>?
     private var follower: Task<Void, Never>?
+    private var shrinking: Task<Void, Never>?
     private var clickMonitor: Any?
     private var menuObservers: [any NSObjectProtocol] = []
     private var menuIsOpen = false
@@ -32,7 +33,8 @@ public final class DeckController {
         self.model = model
         container = DeckContainer(content: DeckView(model: model))
         panel.contentView = container
-        panel.ignoresMouseEvents = !followsPointer
+        // Never set to false: that alone makes the clear part of the window take clicks meant for what is under it.
+        if !followsPointer { panel.ignoresMouseEvents = true }
 
         panel.handleEvent = { [weak self] in self?.handle($0) ?? false }
         container.pointerChanged = { [weak self] in self?.pointer(inside: $0) }
@@ -59,6 +61,7 @@ public final class DeckController {
     func remove() {
         pending?.cancel()
         follower?.cancel()
+        shrinking?.cancel()
         stopWatchingClicks()
         menuObservers.forEach(NotificationCenter.default.removeObserver)
         menuObservers = []
@@ -254,13 +257,17 @@ public final class DeckController {
     /// Grows at once and shrinks after the closing animation, so the window never covers
     /// the menu bar beside a closed notch for longer than it has to.
     private func follow(_ look: DeckModel.Look) {
+        // Closed, opened and closed again: the first wait must not cut off the second animation.
+        shrinking?.cancel()
         let target = frame(for: look)
         guard panel.frame != target else { return }
         guard case .closed = model.phase else { return panel.setFrame(target, display: true) }
-        panel.setFrame(panel.frame.union(target), display: true)
-        Task { [weak self] in
+        let room = DeckLayout.bounce
+        let roomy = NSRect(x: target.minX - room, y: target.minY - room, width: target.width + room * 2, height: target.height + room)
+        panel.setFrame(panel.frame.union(roomy), display: true)
+        shrinking = Task { [weak self] in
             try? await Task.sleep(for: Motion.closeDuration)
-            guard let self, model.look == look else { return }
+            guard !Task.isCancelled, let self, model.look == look else { return }
             panel.setFrame(self.frame(for: look), display: true)
         }
     }

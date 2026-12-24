@@ -51,7 +51,7 @@ private struct ClipTile: View {
             .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle(scale: 0.95))
         .overlay(alignment: .topTrailing) {
             if clip.isPinned || hovering {
                 RoundButton(clip.isPinned ? "Unpin this clip" : "Pin this clip", icon: "pin.fill", on: clip.isPinned) { card.togglePin(clip) }

@@ -74,11 +74,18 @@ Radii: deck 32, tile 14, row 8. Buttons and pills are fully round.
 
 | Token | Use | Time | Reduce Motion |
 | --- | --- | --- | --- |
-| open | The deck grows from the notch, soft spring | 300 ms | Fade |
-| close | Returns, no bounce | 220 ms | Fade |
-| page | Pages slide sideways, the deck resizes | 280 ms | Cross-fade |
-| pill | The page pill, once the deck has come down to it | 180 ms, 140 ms later | Fade |
+| open | The deck grows from the notch, goes 12% past its size and swings back | 175 ms there, 700 ms to rest | Fade |
+| close | Returns, 6% past | 145 ms there, 520 ms to rest | Fade |
+| live | The closed notch makes room for live info, 16% past | 130 ms there, 520 ms to rest | Fade |
+| page | Pages slide sideways, the deck resizes, the mark in the page pill slides along. 15% past | 150 ms there, 560 ms to rest | Cross-fade |
+| swap | What a card replaces while its page changes height | 200 ms | Same |
+| pill | The page pill drops out of the deck while the deck springs back | 105 ms, 300 ms later | Fade |
+| press | Buttons give when pressed and spring back. The drop zone under the pointer grows 6%. 23% past | 105 ms there | Buttons only dim, zones only fill |
 | hover | Fills | 120 ms | Same |
+
+Whatever moves or changes size is a spring. Colors never bounce. The top edge never moves, so no spring can open
+a gap there. A bounce has to fit in the window: `DeckLayout.margin` around the open deck, `DeckLayout.bounce`
+around the closed notch. Unit tests check both, and that the window waits until the springs rest.
 
 The deck is one solid black shape while it moves. Its lower edge turns to glass once it stands still.
 

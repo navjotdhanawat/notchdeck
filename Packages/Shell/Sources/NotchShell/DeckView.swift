@@ -9,6 +9,8 @@ public struct DeckView: View {
 
     /// The deck has arrived and stands still.
     @State private var isSettled = false
+    /// The deck has come down far enough for the page pill.
+    @State private var showsPill = false
 
     public init(model: DeckModel) { self.model = model }
 
@@ -28,11 +30,12 @@ public struct DeckView: View {
             } else {
                 deck(look)
             }
-            if case .open(let size) = look, model.pages.count > 1 {
-                PagePill(model: model)
+            if showsPill, case .open(let size) = look, model.pages.count > 1 {
+                PagePill(model: model, motion: motion)
+                    // Drops as one piece. Otherwise the mark, which has its own animation, lags behind.
+                    .geometryGroup()
                     .offset(y: size.height + DeckLayout.pillGap)
                     .transition(motion.reduced ? .opacity : .asymmetric(
-                        // Not before the deck has come down to it.
                         insertion: .opacity.combined(with: .offset(y: -20)).animation(motion.pill),
                         removal: .opacity.animation(motion.hover)))
             }
@@ -40,12 +43,19 @@ public struct DeckView: View {
         // Equally wide in every look, and placed without animation. Otherwise the deck slides in from the
         // side when the window around it grows.
         .frame(width: DeckLayout.width + DeckLayout.margin * 2, alignment: .top)
-        .animation(model.phase == .closed ? motion.close : motion.open, value: look)
+        // The innermost one whose value changed counts: opening and closing, then a new size, then a new page.
+        .animation(model.phase == .closed ? motion.close : motion.open, value: model.phase)
+        .animation(model.phase == .closed ? motion.live : motion.page, value: look)
         .animation(motion.page, value: model.page)
         .geometryGroup()
+        .task(id: model.phase == .open) {
+            showsPill = false
+            guard model.phase == .open, (try? await Task.sleep(for: motion.pillWait)) != nil else { return }
+            withAnimation(motion.pill) { showsPill = true }
+        }
         .task(id: look.isLarge) {
             isSettled = false
-            guard look.isLarge, (try? await Task.sleep(for: Motion.openDuration)) != nil else { return }
+            guard look.isLarge, (try? await Task.sleep(for: motion.openDuration)) != nil else { return }
             isSettled = true
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -170,6 +180,7 @@ struct OpenDeck: View {
             Group {
                 if let card = model.pageCard { CardPage(model: model, card: card) } else { HomePage(model: model) }
             }
+            .animation(motion.swap, value: size)
             .padding(.horizontal, Space.lg)
             .padding(.top, Space.sm)
             .padding(.bottom, Space.lg)
@@ -250,7 +261,7 @@ struct DropZonesView: View {
                     outline.strokeBorder(Palette.ink.color.opacity(hot ? 0 : 0.3),
                                          style: StrokeStyle(lineWidth: 1, dash: zone.isMain ? [5, 4] : []))
                 }
-                .scaleEffect(hot && !motion.reduced ? 1.02 : 1)
+                .animation(motion.press) { $0.scaleEffect(hot && !motion.reduced ? 1.06 : 1) }
                 .accessibilityElement(children: .combine)
             }
         }

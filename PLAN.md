@@ -27,6 +27,8 @@ Checked with simulated input or made-up data only. Each needs a person, a device
 was not available.
 
 - Real hover, trackpad swipes, and drags from and to Finder.
+- The bouncier motion of DECISIONS 78 under a real pointer: how buttons and drop zones give, and real clicks
+  beside the deck. The film covers opening, pages and closing on the built-in display only.
 - Permission prompts for Clipboard, Automation and Calendars, and what the cards do with the
   real thing behind them: Music, your calendars, your clipboard.
 - Spotify, which is not installed here.

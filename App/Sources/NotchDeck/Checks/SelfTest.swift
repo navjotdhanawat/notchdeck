@@ -54,6 +54,20 @@ struct SelfTest {
         input.press(.digit(7), .command); check("Command-7 has no page and does nothing", model.page == .home)
         input.press(.digit(2), .command); check("a card hears that its page appeared", one.appearances.last == false)
 
+        var opened: [CardID?] = []
+        shell.openSettings = { opened.append($0) }
+        await pause(400)
+        // From the right end of the page pill inward. The first thing that answers must be the gear.
+        for x in stride(from: 460.0, to: 320, by: -6) where opened.isEmpty { input.click(at: x, fromTop: 240); await pause(20) }
+        check("the gear opens Settings at the card in front", await until { opened == ["alpha"] })
+        check("and the deck makes room for it", model.phase == .closed)
+        _ = await until { deck.panel.frame == deck.closedFrame }
+        deck.open(.home, byShortcut: true)
+        input.press(.letter(","), .command); check("Command-comma on Home opens Settings at the top", opened.count == 2 && opened[1] == nil)
+        _ = await until { deck.panel.frame == deck.closedFrame }
+        deck.open(.card("alpha"))
+        await pause(400)
+
         input.pointer(x: 0, fromTop: 240)
         input.pointer(x: 0, fromTop: 280)
         let reachesFurther = deck.panel.frame.height > 280

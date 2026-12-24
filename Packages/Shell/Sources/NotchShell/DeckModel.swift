@@ -32,7 +32,8 @@ public final class DeckModel {
     var hoveredZone: DropZone.ID?
     /// For the self-test and screenshots.
     public var forceReduceMotion = false
-    var openSettings: () -> Void = {}
+    /// Told which card's settings to show, or none for the top.
+    var openSettings: (CardID?) -> Void = { _ in }
     @ObservationIgnored var close = CloseDeckAction()
 
     public init(registry: CardRegistry, geometry: NotchGeometry) {
@@ -76,6 +77,13 @@ public final class DeckModel {
         if pages.indices.contains(number - 1) { show(pages[number - 1]) }
     }
 
+    /// Opens Settings at the card in front. The deck would lie over the window, so it closes.
+    func showSettings() {
+        let card = pageCard?.id
+        close()
+        openSettings(card)
+    }
+
     func announcePage(byShortcut: Bool = false) {
         guard let card = pageCard, registry.phase(of: card.id) == .running else { return }
         card.pageAppeared(byShortcut: byShortcut)
@@ -97,7 +105,7 @@ public final class DeckModel {
     }
 
     var pageSize: CGSize {
-        // Without a page pill there is nothing to keep in place.
+        // With one page the page pill never has to stay in place.
         let least = pages.count > 1 ? DeckLayout.pageHeight : DeckLayout.messageHeight
         guard let card = pageCard, registry.phase(of: card.id) == .running else { return CGSize(width: DeckLayout.width, height: least) }
         return CGSize(width: min(card.pageSize.width, DeckLayout.width), height: min(max(card.pageSize.height, least), DeckLayout.maxHeight))
@@ -132,8 +140,8 @@ public final class DeckModel {
     var reach: CGRect {
         var size = size(of: look)
         if case .open = look {
-            let below = pages.count > 1 ? DeckLayout.pillGap + DeckLayout.pillHeight : 0
-            size = CGSize(width: DeckLayout.width + 2 * DeckLayout.pillGap, height: size.height + below + DeckLayout.pillGap)
+            size = CGSize(width: DeckLayout.width + 2 * DeckLayout.pillGap,
+                          height: size.height + DeckLayout.pillGap + DeckLayout.pillHeight + DeckLayout.pillGap)
         }
         // One more point on top: the pointer stops at the very edge.
         return CGRect(x: -size.width / 2, y: -1, width: size.width, height: size.height + 1)

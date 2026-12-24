@@ -11,7 +11,7 @@ struct HomePage: View {
         if cards.isEmpty {
             CardStateView(CardMessage(icon: "rectangle.stack", title: "Nothing on Home yet",
                                       detail: "Turn on the cards you want to see here.", action: "Open Settings"),
-                          accent: Palette.highlight.color) { model.openSettings() }
+                          accent: Palette.highlight.color) { model.showSettings() }
         } else {
             let widths = HomeLayout.widths(cards.compactMap(\.widgetWidth), in: model.pageSize.width - 2 * Space.lg)
             HStack(spacing: Space.lg) {
@@ -77,16 +77,20 @@ private struct WidgetContent: View {
     }
 }
 
-/// The small glass bar under the deck. Moves between pages.
+/// The small glass bar under the deck. Moves between pages, and opens Settings from each of them.
 struct PagePill: View {
     let model: DeckModel
     let motion: Motion
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(Array(model.pages.enumerated()), id: \.element) { index, page in
-                button(page, number: index + 1)
+            if model.pages.count > 1 {
+                ForEach(Array(model.pages.enumerated()), id: \.element) { index, page in
+                    button(page, number: index + 1)
+                }
+                Rectangle().fill(Palette.wellStrong).frame(width: 1, height: 14).padding(.horizontal, Space.xs)
             }
+            PagePillButton(title: "Settings", icon: "gearshape.fill", help: settingsHelp) { model.showSettings() }
         }
         .backgroundPreferenceValue(CurrentButton.self) { bounds in
             GeometryReader { space in
@@ -111,14 +115,20 @@ struct PagePill: View {
             .transition(.opacity)
     }
 
+    private var settingsHelp: String {
+        if let card = model.pageCard { "Open Settings for \(card.title) (⌘,)" } else { "Open Settings (⌘,)" }
+    }
+
     @ViewBuilder private func button(_ page: DeckPage, number: Int) -> some View {
         if case .card(let id) = page, let card = model.registry.card(id) {
-            PagePillButton(title: card.title, icon: card.icon, badge: model.registry.phase(of: id) == .running ? card.badge : 0,
-                           number: number, current: model.page == page) { model.show(page) }
+            PagePillButton(title: card.title, icon: card.icon, help: help(card.title, number),
+                           badge: model.registry.phase(of: id) == .running ? card.badge : 0, current: model.page == page) { model.show(page) }
         } else {
-            PagePillButton(title: "Home", icon: "house.fill", badge: 0, number: number, current: model.page == page) { model.show(page) }
+            PagePillButton(title: "Home", icon: "house.fill", help: help("Home", number), current: model.page == page) { model.show(page) }
         }
     }
+
+    private func help(_ title: String, _ number: Int) -> String { number <= 9 ? "Show \(title) (⌘\(number))" : "Show \(title)" }
 }
 
 /// Where the current page's button is.
@@ -130,9 +140,9 @@ private nonisolated struct CurrentButton: PreferenceKey {
 private struct PagePillButton: View {
     let title: String
     let icon: String
-    let badge: Int
-    let number: Int
-    let current: Bool
+    let help: String
+    var badge = 0
+    var current = false
     let action: () -> Void
     @State private var hovering = false
 
@@ -154,6 +164,6 @@ private struct PagePillButton: View {
         .animation(Motion(reduced: false).hover, value: hovering)
         .accessibilityLabel(badge > 0 ? "\(title), \(badge)" : title)
         .accessibilityAddTraits(current ? .isSelected : [])
-        .help(number <= 9 ? "Show \(title) (⌘\(number))" : "Show \(title)")
+        .help(help)
     }
 }

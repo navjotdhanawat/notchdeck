@@ -25,24 +25,47 @@ private struct SwitchRow: View {
     }
 }
 
+/// Where Settings should scroll to.
+@Observable
+final class SettingsPlace {
+    enum Spot: Hashable { case top, cards, card(CardID) }
+    /// Counts up, so asking for the same spot twice scrolls there twice.
+    private(set) var asked = 0
+    private(set) var spot = Spot.top
+    func go(to spot: Spot) { self.spot = spot; asked += 1 }
+}
+
 public struct SettingsView: View {
     let registry: CardRegistry
     let switches: [SettingSwitch]
     let commands: [AppCommand]
-
-    public init(registry: CardRegistry, switches: [SettingSwitch] = [], commands: [AppCommand] = []) {
-        self.registry = registry
-        self.switches = switches
-        self.commands = commands
-    }
+    let place: SettingsPlace
+    @State private var position = ScrollPosition()
 
     public var body: some View {
+        ScrollViewReader { reader in
+            form
+                .scrollPosition($position)
+                .onChange(of: place.asked) {
+                    // The first heading has room above it, so the top is the edge and not that heading.
+                    if place.spot == .top { position.scrollTo(edge: .top) } else { reader.scrollTo(place.spot, anchor: .top) }
+                }
+                .task {
+                    // A new window is at the top already, and has no rows to scroll to before it was laid out.
+                    guard place.spot != .top else { return }
+                    try? await Task.sleep(for: .milliseconds(50))
+                    reader.scrollTo(place.spot, anchor: .top)
+                }
+        }
+    }
+
+    private var form: some View {
         Form {
             if !switches.isEmpty || !commands.isEmpty {
                 Section {
                     ForEach(switches, id: \.title) { SwitchRow(setting: $0) }
                     ForEach(commands, id: \.title) { Button($0.title, action: $0.run) }
-                }
+                } header: { Text("General") }
             }
             Section {
                 List {
@@ -55,14 +78,14 @@ public struct SettingsView: View {
                 .frame(height: CGFloat(registry.cards.count) * 52)
                 .scrollDisabled(true)
             } header: {
-                Text("Cards")
+                Text("Cards").id(SettingsPlace.Spot.cards)
             } footer: {
                 Text("Drag to change the order. A card that is off runs nothing.")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             ForEach(registry.runningCards.filter { CardPart.hasSettings($0) }, id: \.id) { card in
-                Section(card.title) { CardPart.settings(card) }
+                Section { CardPart.settings(card) } header: { Text(card.title).id(SettingsPlace.Spot.card(card.id)) }
             }
         }
         .formStyle(.grouped)
@@ -124,6 +147,7 @@ public final class SettingsWindow {
     private let registry: CardRegistry
     private let switches: [SettingSwitch]
     private let commands: [AppCommand]
+    private let place = SettingsPlace()
     public init(registry: CardRegistry, switches: [SettingSwitch] = [], commands: [AppCommand] = []) {
         self.registry = registry
         self.switches = switches
@@ -131,16 +155,24 @@ public final class SettingsWindow {
     }
 
     /// Settings is an ordinary window, so opening it does bring the app forward.
-    public func show() {
+    public func show(_ card: CardID? = nil) {
         let window = window ?? make()
         self.window = window
+        go(to: card)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
 
+    /// A card without settings of its own is found in the list of cards.
+    public func go(to card: CardID?) {
+        guard let card else { return place.go(to: .top) }
+        let hasSettings = registry.runningCards.contains { $0.id == card && CardPart.hasSettings($0) }
+        place.go(to: hasSettings ? .card(card) : .cards)
+    }
+
     /// The window without showing it, for screenshots.
     public func make() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(registry: registry, switches: switches, commands: commands)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(registry: registry, switches: switches, commands: commands, place: place)))
         window.title = "NotchDeck Settings"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false

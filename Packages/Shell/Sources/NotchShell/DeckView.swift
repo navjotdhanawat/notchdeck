@@ -30,7 +30,7 @@ public struct DeckView: View {
             } else {
                 deck(look)
             }
-            if showsPill, case .open(let size) = look, model.pages.count > 1 {
+            if showsPill, case .open(let size) = look {
                 PagePill(model: model, motion: motion)
                     // Drops as one piece. Otherwise the mark, which has its own animation, lags behind.
                     .geometryGroup()
@@ -200,8 +200,6 @@ struct OpenDeck: View {
             Text(Date.now, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
                 .font(.deckMono)
                 .foregroundStyle(Palette.inkSoft.color)
-        } else {
-            RoundButton("Open Settings", icon: "gearshape.fill") { model.openSettings() }
         }
     }
 }

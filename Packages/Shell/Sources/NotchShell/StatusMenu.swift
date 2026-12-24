@@ -31,7 +31,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             }
         }
         menu.addItem(.separator())
-        add("Settings…", key: ",", to: menu) { $0.shell.openSettings() }
+        add("Settings…", key: ",", to: menu) { $0.shell.openSettings(nil) }
         for command in commands { add(command.title, to: menu) { _ in command.run() } }
         menu.addItem(.separator())
         add("Quit NotchDeck", key: "q", to: menu) { _ in NSApp.terminate(nil) }

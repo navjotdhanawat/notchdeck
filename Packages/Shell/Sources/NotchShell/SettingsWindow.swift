@@ -28,16 +28,21 @@ private struct SwitchRow: View {
 public struct SettingsView: View {
     let registry: CardRegistry
     let switches: [SettingSwitch]
+    let commands: [AppCommand]
 
-    public init(registry: CardRegistry, switches: [SettingSwitch] = []) {
+    public init(registry: CardRegistry, switches: [SettingSwitch] = [], commands: [AppCommand] = []) {
         self.registry = registry
         self.switches = switches
+        self.commands = commands
     }
 
     public var body: some View {
         Form {
-            if !switches.isEmpty {
-                Section { ForEach(switches, id: \.title) { SwitchRow(setting: $0) } }
+            if !switches.isEmpty || !commands.isEmpty {
+                Section {
+                    ForEach(switches, id: \.title) { SwitchRow(setting: $0) }
+                    ForEach(commands, id: \.title) { Button($0.title, action: $0.run) }
+                }
             }
             Section {
                 List {
@@ -118,9 +123,11 @@ public final class SettingsWindow {
     private var window: NSWindow?
     private let registry: CardRegistry
     private let switches: [SettingSwitch]
-    public init(registry: CardRegistry, switches: [SettingSwitch] = []) {
+    private let commands: [AppCommand]
+    public init(registry: CardRegistry, switches: [SettingSwitch] = [], commands: [AppCommand] = []) {
         self.registry = registry
         self.switches = switches
+        self.commands = commands
     }
 
     /// Settings is an ordinary window, so opening it does bring the app forward.
@@ -133,7 +140,7 @@ public final class SettingsWindow {
 
     /// The window without showing it, for screenshots.
     public func make() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(registry: registry, switches: switches)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(registry: registry, switches: switches, commands: commands)))
         window.title = "NotchDeck Settings"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false

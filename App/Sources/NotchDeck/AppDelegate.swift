@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let registry = CardRegistry(cards: CardCatalog.cards(storage: storage), storedIn: storage)
         let shell = DeckShell(registry: registry, showsOnExternalDisplays: ExternalDisplays.isOn)
         let updater = Updater()
+        let commands = [AppCommand("Check for Updates…") { updater.check() }]
         let settings = SettingsWindow(registry: registry, switches: [
             SettingSwitch("Open at login", isOn: { LoginItem.isOn }, set: LoginItem.set),
             SettingSwitch("Show on external displays", isOn: { ExternalDisplays.isOn }) { [weak shell] on in
@@ -40,13 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return ExternalDisplays.set(on)
             },
             SettingSwitch("Check for updates every day", isOn: { updater.checksDaily }, set: updater.setChecksDaily),
-        ])
+        ], commands: commands)
         shell.openSettings = { settings.show() }
         self.registry = registry
         self.shell = shell
         self.settings = settings
         self.updater = updater
-        menu = StatusMenu(registry: registry, shell: shell, extras: [.init("Check for Updates…") { updater.check() }])
+        menu = StatusMenu(registry: registry, shell: shell, commands: commands)
 
         registry.startCards()
         shell.start()

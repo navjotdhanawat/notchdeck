@@ -4,7 +4,8 @@
 </h1>
 
 <p align="center"><b>Your notch, put to work.</b><br>
-Files, clipboard, coding agents, music, meetings, volume and brightness, one swipe apart.</p>
+A free, open source notch app for macOS: a file shelf with AirDrop, clipboard history, Claude Code and Codex,<br>
+music, calendar, volume and brightness, one swipe apart in your MacBook’s notch.</p>
 
 <p align="center">
   <a href="https://github.com/navjotdhanawat/notchdeck/actions/workflows/check.yml?query=branch%3Amain"><img src="https://github.com/navjotdhanawat/notchdeck/actions/workflows/check.yml/badge.svg?branch=main" alt="Check"></a>

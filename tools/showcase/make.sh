@@ -32,6 +32,6 @@ if [[ ${1:-all} != stills ]]; then
     rm -f "$work"/frames/*(N)
     ffmpeg -v error -y -ss "${START:-1.6}" -t "${LENGTH:-15.6}" -i "$work/tour.mov" -loop 1 -i "$work/frame.png" -loop 1 -i "$work/mask.png" -filter_complex \
         "[0]fps=20,pad=1968:1128:24:24:black,format=rgba[film];[film][1]overlay=shortest=1[framed];[2]format=rgba,alphaextract[mask];[framed][mask]alphamerge=shortest=1,scale=1312:-1:flags=lanczos" "$work/frames/%04d.png"
-    img2webp -loop 0 -lossy -q 62 -m 6 -d 50 "$work"/frames/*.png -o "$out/tour.webp"
+    img2webp -loop 0 -lossy -q 82 -m 6 -d 50 "$work"/frames/*.png -o "$out/tour.webp"
 fi
 ls -la "$out"; echo "Working files: $work"

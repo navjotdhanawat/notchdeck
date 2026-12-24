@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8">
+<!-- One picture for the README. The query says which: ?scene=files, and &part=screen or &part=frame for the film. -->
+<style>
+@font-face { font-family: "Funnel Display"; font-weight: 300 800; src: url("../../web/fonts/funnel-display-latin.woff2"); }
+@font-face { font-family: "Funnel Sans"; font-weight: 300 800; src: url("../../web/fonts/funnel-sans-latin.woff2"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: transparent; }
+body { width: 984px; font-family: "Funnel Sans"; }
+/* The top of a MacBook display: bezel above and beside, and the picture runs out below. */
+.mac { padding: 12px 12px 12px; background: #000; border-radius: 26px; width: 984px; }
+.screen { position: relative; width: 960px; height: var(--h, 540px); overflow: hidden; border-radius: 15px; background: linear-gradient(var(--a), var(--b)); color: var(--ink); }
+.screen svg.wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; }
+.bar { position: absolute; inset: 0 0 auto; height: 32px; padding: 0 18px; display: flex; justify-content: space-between; align-items: center; font: 500 13px "Funnel Sans"; opacity: .85; }
+.bar b { font-weight: 700; } .bar span { margin-right: 16px; } .bar span:last-child { margin: 0; }
+.shot { position: absolute; top: 0; left: 50%; transform: translateX(-50%); }
+.text { position: absolute; left: 0; right: 0; bottom: var(--drop, 56px); text-align: center; }
+h1 { font: 700 50px/1.05 "Funnel Display"; letter-spacing: -.03em; }
+p { font-size: 20px; line-height: 1.4; margin-top: 12px; opacity: .88; }
+/* The film goes under this one. The shadow fills the corners between the screen and the bezel. */
+body[data-part=frame] .mac { background: none; overflow: hidden; } body[data-part=frame] .screen { background: none; box-shadow: 0 0 0 40px #000; } body[data-part=frame] .screen * { display: none; }
+body[data-part=screen] .mac { padding: 0; border-radius: 0; width: 960px; } body[data-part=screen] .screen { border-radius: 0; } body[data-part=screen] { width: 960px; }
+</style>
+<body><div class="mac"><div class="screen">
+<svg class="wave" viewBox="0 0 960 240" height="240" preserveAspectRatio="none"><path/><path/><path/></svg>
+<div class="bar"><div><span><b>Notes</b></span><span>File</span><span>Edit</span></div><div></div></div>
+<img class="shot" hidden><div class="text"><h1></h1><p></p></div>
+</div></div>
+<script>
+const warm = ["#F2A25C", "#F9D9A6", "#12272F", ["#F6CF97", "#EDBE86", "#DDA873"]], foam = ["#F8DDB0", "#FBEBD0", "#12272F", ["#CFDCC4", "#A8C8B8", "#84B0A8"]]
+const sage = ["#A8C8B8", "#D3E3D4", "#12272F", ["#94BFB2", "#84B3AA", "#76A8A2"]], teal = ["#2E7480", "#3F8A90", "#FFF6E6", ["#286876", "#215A69", "#1C4B5C"]]
+const night = ["#1C4B5C", "#2A6473", "#FFF6E6", ["#184252", "#133646", "#0E2B38"]]
+const scenes = {
+  home: { look: warm, title: "Your notch, put to work." },
+  clipboard: { look: sage, title: "Copied an hour ago. Still there." },
+  agents: { look: teal, title: "Your agent asks. You press 1." },
+  files: { look: foam, title: "Drop it now. Use it later." },
+  "still-files": { look: foam, shot: "files-drag", height: 520, title: "Somewhere to put things down.", text: "Drop files on the notch. Keep them, AirDrop them or zip them." },
+  "still-clipboard": { look: sage, shot: "clipboard", height: 520, title: "The thing you copied an hour ago.", text: "The last 200 clips, a word away. Marked passwords are skipped." },
+  "still-agents": { look: teal, shot: "agents-command", height: 590, title: "Answer your agent from any app.", text: "Claude Code and Codex. See the whole command, then press 1." },
+  "still-calendar": { look: night, shot: "calendar", height: 520, title: "Your next meeting, with its Join button.", text: "A countdown beside the notch, for Zoom, Meet and Teams." },
+}
+const query = new URLSearchParams(location.search), scene = scenes[query.get("scene")], root = document.documentElement.style
+const [a, b, ink, hills] = scene.look
+root.setProperty("--a", a); root.setProperty("--b", b); root.setProperty("--ink", ink); root.setProperty("--h", (scene.height || 540) + "px")
+if (!scene.text) root.setProperty("--drop", "84px")
+document.body.dataset.part = query.get("part") || "all"
+document.querySelectorAll("path").forEach((path, i) => {
+  const y = 60 + i * 62, bend = [34, -30, 26][i]
+  path.setAttribute("d", `M0 ${y} C160 ${y - bend} 320 ${y - bend} 480 ${y} S800 ${y + bend} 960 ${y} V240 H0Z`); path.setAttribute("fill", hills[i])
+})
+document.querySelector("h1").textContent = scene.title
+document.querySelector("p").textContent = scene.text || ""
+if (scene.shot) { const shot = document.querySelector(".shot"); shot.hidden = false; shot.onload = () => { shot.width = shot.naturalWidth / 2 }; shot.src = `${query.get("shots")}/${scene.shot}.png` }
+</script>

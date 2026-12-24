@@ -192,3 +192,7 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     single card is on, so then the deck did not lead to Settings at all. In the page pill it stays in one place.
     It is a button, not a page: a thin line sets it apart, and Command-1 to 9 skip it. It opens Settings at the
     card in front, and the deck closes, or it would lie over the window.
+82. **The README shows the real app on film.** At the owner's request, after the README of Freefall. `--showcase` films
+    the deck with made-up data in front of scenes in the website's colors, and `tools/showcase/make.sh` makes that and
+    the pictures in `docs/showcase` again after a change. It is an animated WebP, under 1 MB, as a GIF has only 256 colors.
+    The badges say only what is checked or fixed: the check on `main`, release, licence, macOS, chip and language.

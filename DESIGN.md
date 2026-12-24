@@ -78,6 +78,7 @@ Radii: deck 32, tile 14, row 8. Buttons and pills are fully round.
 | close | Returns, 6% past | 145 ms there, 520 ms to rest | Fade |
 | live | The closed notch makes room for live info, 16% past | 130 ms there, 520 ms to rest | Fade |
 | page | Pages slide sideways, the deck resizes, the mark in the page pill slides along. 15% past | 150 ms there, 560 ms to rest | Cross-fade |
+| swap | What a card replaces while its page changes height | 200 ms | Same |
 | pill | The page pill drops out of the deck while the deck springs back | 105 ms, 300 ms later | Fade |
 | press | Buttons give when pressed and spring back. The drop zone under the pointer grows 6%. 23% past | 105 ms there | Buttons only dim, zones only fill |
 | hover | Fills | 120 ms | Same |

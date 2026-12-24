@@ -33,7 +33,8 @@ public final class DeckController {
         self.model = model
         container = DeckContainer(content: DeckView(model: model))
         panel.contentView = container
-        panel.ignoresMouseEvents = !followsPointer
+        // Never set to false: that alone makes the clear part of the window take clicks meant for what is under it.
+        if !followsPointer { panel.ignoresMouseEvents = true }
 
         panel.handleEvent = { [weak self] in self?.handle($0) ?? false }
         container.pointerChanged = { [weak self] in self?.pointer(inside: $0) }

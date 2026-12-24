@@ -29,8 +29,13 @@ public nonisolated struct Motion: Sendable {
     public var close: Animation { reduced ? Self.fade : .spring(Self.closing) }
     public var live: Animation { reduced ? Self.fade : .spring(Self.widening) }
     public var page: Animation { reduced ? Self.fade : .spring(Self.paging) }
-    /// Drops out of the deck while the deck springs back. Any earlier and it shows on top of the deck.
-    public var pill: Animation { reduced ? Self.fade : .spring(Self.pressing).delay(0.30) }
+    /// What a card swaps while its page changes size. Not a spring: a view on its way out lives until its animation
+    /// rests, and an old text field would take the next key press.
+    public var swap: Animation { Self.fade }
+    /// The page pill drops out of the deck while the deck springs back. Any earlier and it shows on top of the deck.
+    /// A wait of its own, not a delay of the animation: that one keeps running when the deck closes meanwhile.
+    public var pillWait: Duration { reduced ? .zero : .milliseconds(300) }
+    public var pill: Animation { reduced ? Self.fade : .spring(Self.pressing) }
     public var press: Animation { reduced ? Self.fade : .spring(Self.pressing) }
     public var hover: Animation { .easeOut(duration: 0.12) }
 }

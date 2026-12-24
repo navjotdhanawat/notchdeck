@@ -9,6 +9,8 @@ public struct DeckView: View {
 
     /// The deck has arrived and stands still.
     @State private var isSettled = false
+    /// The deck has come down far enough for the page pill.
+    @State private var showsPill = false
 
     public init(model: DeckModel) { self.model = model }
 
@@ -28,11 +30,12 @@ public struct DeckView: View {
             } else {
                 deck(look)
             }
-            if case .open(let size) = look, model.pages.count > 1 {
+            if showsPill, case .open(let size) = look, model.pages.count > 1 {
                 PagePill(model: model, motion: motion)
+                    // Drops as one piece. Otherwise the mark, which has its own animation, lags behind.
+                    .geometryGroup()
                     .offset(y: size.height + DeckLayout.pillGap)
                     .transition(motion.reduced ? .opacity : .asymmetric(
-                        // Not before the deck has come down to it.
                         insertion: .opacity.combined(with: .offset(y: -20)).animation(motion.pill),
                         removal: .opacity.animation(motion.hover)))
             }
@@ -45,6 +48,11 @@ public struct DeckView: View {
         .animation(model.phase == .closed ? motion.live : motion.page, value: look)
         .animation(motion.page, value: model.page)
         .geometryGroup()
+        .task(id: model.phase == .open) {
+            showsPill = false
+            guard model.phase == .open, (try? await Task.sleep(for: motion.pillWait)) != nil else { return }
+            withAnimation(motion.pill) { showsPill = true }
+        }
         .task(id: look.isLarge) {
             isSettled = false
             guard look.isLarge, (try? await Task.sleep(for: motion.openDuration)) != nil else { return }
@@ -172,6 +180,7 @@ struct OpenDeck: View {
             Group {
                 if let card = model.pageCard { CardPage(model: model, card: card) } else { HomePage(model: model) }
             }
+            .animation(motion.swap, value: size)
             .padding(.horizontal, Space.lg)
             .padding(.top, Space.sm)
             .padding(.bottom, Space.lg)

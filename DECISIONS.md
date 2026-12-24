@@ -188,3 +188,7 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
 80. **Downloads are counted by GitHub, and nothing else is.** `scripts/stats.py` shows them with the views of the
     project page. The app and the website stay without analytics, as the README promises. The numbers are kept in
     `~/Library/Application Support/NotchDeck Stats`, because GitHub forgets views after 14 days.
+81. **The gear is on every page, at the end of the page pill.** It was only on Home, which is not there when a
+    single card is on, so then the deck did not lead to Settings at all. In the page pill it stays in one place.
+    It is a button, not a page: a thin line sets it apart, and Command-1 to 9 skip it. It opens Settings at the
+    card in front, and the deck closes, or it would lie over the window.

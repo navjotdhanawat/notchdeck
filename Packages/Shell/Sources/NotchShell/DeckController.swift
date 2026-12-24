@@ -243,6 +243,10 @@ public final class DeckController {
             model.show(number: number)
             return true
         }
+        if held == .command, event.charactersIgnoringModifiers == "," {
+            model.showSettings()
+            return true
+        }
         guard held.isEmpty else { return false }
         switch event.keyCode {
         case 53: close("Escape"); return true

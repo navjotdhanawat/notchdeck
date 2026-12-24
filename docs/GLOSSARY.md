@@ -7,7 +7,7 @@
 | Page | What the deck shows: Home, or one card | tab, screen |
 | Home | The first page, with several widgets side by side | dashboard |
 | Widget | A card's small version on Home | tile |
-| Page pill | The small bar under the deck that moves between pages | dock, tab bar |
+| Page pill | The small bar under the deck that moves between pages and holds the gear for Settings | dock, tab bar |
 | Live info | The small text left and right of the closed notch | HUD, live activity, peek |
 | Drop zone | One of the three targets shown while you drag files: Keep, AirDrop, Zip | bucket |
 | Files | The card that holds references to files | shelf, tray, stash |

@@ -5,7 +5,7 @@ import NotchDesign
 /// Keeps one deck on every display, or only on the built-in one, through plugging in, waking and full screen.
 public final class DeckShell {
     public private(set) var decks: [DeckController] = []
-    public var openSettings: () -> Void = {} { didSet { for deck in decks { deck.model.openSettings = openSettings } } }
+    public var openSettings: (CardID?) -> Void = { _ in } { didSet { for deck in decks { deck.model.openSettings = openSettings } } }
 
     /// Whether displays that are plugged in get a deck too.
     public var showsOnExternalDisplays: Bool { didSet { if isRunning, showsOnExternalDisplays != oldValue { rebuild() } } }

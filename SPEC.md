@@ -9,7 +9,7 @@ behavior is checked story by story in [docs/STORIES.md](docs/STORIES.md).
 - One panel per display. It grows out of the notch, or out of a small drawn one at
   top center on a display without one. The notch size comes from `NSScreen`.
 - Closed: black, with small live info left and right when something is happening.
-- Open: a Home page with widgets side by side, then one page per card. A page pill sits below.
+- Open: a Home page with widgets side by side, then one page per card. A page pill sits below, with a gear for Settings.
 - Opens on hover (after a short delay), click, swipe down, file drag, or the global shortcut.
 - Closes when the pointer leaves, on Escape, or on a click elsewhere.
 - Never activates the app. It takes the keyboard only when you click in it or open

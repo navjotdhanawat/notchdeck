@@ -26,6 +26,69 @@ struct CardChecks {
         await levels(deck, demo: demo)
         await calendar(deck, demo: demo)
         await agents(deck, demo: demo)
+        await settings(registry)
+        await oneCard(shell, deck)
+    }
+
+    /// With one card on there are no pages to choose, so the page pill holds the gear alone.
+    private func oneCard(_ shell: DeckShell, _ deck: DeckController) async {
+        let registry = deck.model.registry
+        for card in registry.cards where card.id != "files" { registry.turnOff(card.id) }
+        var opened: [CardID?] = []
+        shell.openSettings = { opened.append($0) }
+        deck.open()
+        await pause(700)
+        await shoot(deck, "one-card", over: true)
+        let height = deck.model.pageCard?.pageSize.height ?? 0
+        DeckInput(deck: deck).click(at: 320, fromTop: height + 24)
+        report.check("with one card the gear is still there", await until { opened == ["files"] } && deck.model.pages.count == 1)
+    }
+
+    /// The gear on a page leads to that card's part of Settings.
+    private func settings(_ registry: CardRegistry) async {
+        let settings = SettingsWindow(registry: registry, switches: [SettingSwitch("Open at login", isOn: { false }, set: { $0 })])
+        let window = settings.make()
+        window.orderFrontRegardless()
+        defer { window.close() }
+        func scrolled(_ view: NSView?) -> CGFloat? {
+            guard let view else { return nil }
+            if let scroll = view as? NSScrollView, let content = scroll.documentView, content.frame.height > scroll.frame.height + 1 { return scroll.documentVisibleRect.minY }
+            return view.subviews.lazy.compactMap { scrolled($0) }.first
+        }
+        await pause(500)
+        let top = scrolled(window.contentView)
+        for card in ["files", "clipboard", "calendar", "media"] {
+            settings.go(to: CardID(rawValue: card))
+            await pause(400)
+            if let shots { Capture.save(window, to: shots.appending(path: "settings-\(card).png")) }
+            if card == "clipboard" { report.check("Settings scrolls to the card it was opened for", top != nil && scrolled(window.contentView) != top) }
+        }
+        // Twice, as asking for the top again must work too.
+        var clipboard: CGFloat?
+        for _ in 1...2 {
+            settings.go(to: "clipboard")
+            await pause(400)
+            clipboard = scrolled(window.contentView)
+            settings.go(to: nil)
+            await pause(400)
+        }
+        if let shots { Capture.save(window, to: shots.appending(path: "settings-top.png")) }
+        let back = scrolled(window.contentView)
+        report.context = { "scrolled to \(back ?? -1), at first \(top ?? -1)" }
+        report.check("and back to the top from Home", back == top)
+
+        // The first click on the gear makes the window and names the card at once.
+        let fresh = SettingsWindow(registry: registry, switches: [SettingSwitch("Open at login", isOn: { false }, set: { $0 })])
+        let first = fresh.make()
+        fresh.go(to: "clipboard")
+        first.orderFrontRegardless()
+        defer { first.close() }
+        await pause(700)
+        if let shots { Capture.save(first, to: shots.appending(path: "settings-first.png")) }
+        let last = clipboard
+        let there = scrolled(first.contentView)
+        report.context = { "scrolled to \(there ?? -1), in the old window \(last ?? -1)" }
+        report.check("a new Settings window opens at the card too", there != nil && there == last)
     }
 
     private func agents(_ deck: DeckController, demo: Demo) async {

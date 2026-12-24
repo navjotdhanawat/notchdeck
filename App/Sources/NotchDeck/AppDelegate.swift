@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             SettingSwitch("Check for updates every day", isOn: { updater.checksDaily }, set: updater.setChecksDaily),
         ], commands: commands)
-        shell.openSettings = { settings.show() }
+        shell.openSettings = { settings.show($0) }
         self.registry = registry
         self.shell = shell
         self.settings = settings

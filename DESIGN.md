@@ -54,7 +54,8 @@ Radii: deck 32, tile 14, row 8. Buttons and pills are fully round.
 - Home widgets without content share one layout, so icons, titles and buttons line up.
 - The strip beside the notch holds the page's round buttons, left and right. The camera area
   stays empty.
-- The page pill floats 8 pt below the deck. The Files icon shows its count.
+- The page pill floats 8 pt below the deck. The Files icon shows its count. After a thin line comes the gear
+  for Settings. With one card on, the gear is alone.
 - Content scrolls vertically only. Sideways always changes the page.
 - Levels: the closed notch grows down by 44 pt to show an icon and a segmented bar.
 - Agents: the same row says who asks and what for. After 5 seconds it shrinks to an amber hand
@@ -100,6 +101,7 @@ It stops when paused and with Reduce Motion.
 | Next / previous page | Two-finger swipe, page pill | Right / Left, when no text is being edited |
 | Go to a page | Page pill | Command-1 to Command-9, Home is 1 |
 | Open Clipboard | Page pill | Control-Option-V |
+| Open Settings at the card in front | Gear in the page pill | Command-Comma |
 | Close | Move away, click elsewhere | Escape |
 
 Keys reach the deck only while it has the keyboard: after a click in it, or when opened by a

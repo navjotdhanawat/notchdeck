@@ -85,7 +85,7 @@ public struct RoundButton: View {
                 .background(on ? Palette.highlight.color : (hovering ? Palette.wellStrong : Palette.well), in: Circle())
                 .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
         .onHover { hovering = $0 }
         .animation(Motion(reduced: false).hover, value: hovering)
         .accessibilityLabel(label)
@@ -120,7 +120,7 @@ public struct GlyphButton: View {
                 .background(hovering ? Palette.well : .clear, in: Circle())
                 .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
         .onHover { hovering = $0 }
         .animation(Motion(reduced: false).hover, value: hovering)
         .accessibilityLabel(label)
@@ -140,7 +140,36 @@ public struct PillButtonStyle: ButtonStyle {
             .padding(.horizontal, Space.md)
             .frame(height: 24)
             .background(prominent ? Palette.highlight.color : Palette.well, in: Capsule())
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            .modifier(PressEffect(isPressed: configuration.isPressed, scale: 0.90))
             .contentShape(.capsule)
+    }
+}
+
+/// For a button that draws itself. It gives under the pointer and springs back.
+public struct PressButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    let scale: CGFloat
+    /// - Parameter scale: closer to 1 for large buttons, or their edges travel too far.
+    public init(scale: CGFloat = 0.80) { self.scale = scale }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(isEnabled ? 1 : 0.4)
+            .modifier(PressEffect(isPressed: configuration.isPressed, scale: scale))
+            // The full size, or a click on the very edge would miss the button that just got smaller.
+            .contentShape(.rect)
+    }
+}
+
+/// With Reduce Motion it only dims.
+private struct PressEffect: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let isPressed: Bool
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isPressed ? 0.75 : 1)
+            .animation(Motion(reduced: reduceMotion).press) { $0.scaleEffect(isPressed && !reduceMotion ? scale : 1) }
     }
 }

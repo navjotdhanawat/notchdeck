@@ -1,22 +1,36 @@
 import SwiftUI
 
 /// Every animation in the app. With Reduce Motion each one becomes a plain fade.
+/// What moves is a spring that goes well past its place and swings back. What only changes color eases.
 public nonisolated struct Motion: Sendable {
     public let reduced: Bool
     public init(reduced: Bool) { self.reduced = reduced }
 
-    /// How long to wait before the closed window may shrink.
-    public static let closeDuration: Duration = .milliseconds(320)
+    /// A lower damping ratio goes further. After a change here, the tests say whether the window still has room.
+    public static let opening = Spring(response: 0.42, dampingRatio: 0.56)
+    /// Goes half as far: a drawn notch gets smaller than it is for a moment, and must never vanish.
+    public static let closing = Spring(response: 0.30, dampingRatio: 0.66)
+    /// The closed notch making room for live info.
+    public static let widening = Spring(response: 0.34, dampingRatio: 0.50)
+    public static let paging = Spring(response: 0.38, dampingRatio: 0.52)
+    /// Small things under the pointer: buttons, drop zones, the page pill.
+    public static let pressing = Spring(response: 0.30, dampingRatio: 0.42)
 
-    /// How long the deck takes to arrive. Then its lower edge turns to glass.
-    public static let openDuration: Duration = .milliseconds(380)
+    /// How long to wait before the closed window may shrink. Both `closing` and `widening` rest by then.
+    public static let closeDuration: Duration = .milliseconds(520)
+
+    /// How long the deck takes to come to rest. Then its lower edge turns to glass.
+    public var openDuration: Duration { reduced ? .milliseconds(380) : .milliseconds(700) }
     static let clearing = Animation.easeOut(duration: 0.25)
 
     private static let fade = Animation.easeInOut(duration: 0.2)
 
-    public var open: Animation { reduced ? Self.fade : .spring(response: 0.30, dampingFraction: 0.78) }
-    public var close: Animation { reduced ? Self.fade : .spring(response: 0.22, dampingFraction: 1) }
-    public var page: Animation { reduced ? Self.fade : .spring(response: 0.28, dampingFraction: 0.82) }
-    public var pill: Animation { reduced ? Self.fade : .easeOut(duration: 0.18).delay(0.14) }
+    public var open: Animation { reduced ? Self.fade : .spring(Self.opening) }
+    public var close: Animation { reduced ? Self.fade : .spring(Self.closing) }
+    public var live: Animation { reduced ? Self.fade : .spring(Self.widening) }
+    public var page: Animation { reduced ? Self.fade : .spring(Self.paging) }
+    /// Drops out of the deck while the deck springs back. Any earlier and it shows on top of the deck.
+    public var pill: Animation { reduced ? Self.fade : .spring(Self.pressing).delay(0.30) }
+    public var press: Animation { reduced ? Self.fade : .spring(Self.pressing) }
     public var hover: Animation { .easeOut(duration: 0.12) }
 }

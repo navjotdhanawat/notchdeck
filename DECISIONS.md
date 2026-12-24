@@ -172,3 +172,8 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     notch slid aside as the window grew. Frames were up to 53 ms apart on a real external display. `--motion`
     films it on every display; look at that after any change to opening, pages or closing.
 76. **No haptic feedback.** The owner tried it and did not like it. The switch in Settings is gone too.
+78. **What moves bounces, and clearly.** The owner asked for smoother motion with a bounce, saw a preview that went
+    5% past, and asked for more. Opening now goes 12% past, pages 15%, live info 16%, buttons 23%. The deck still
+    reaches its size as fast as before. Closing goes 6% past, because the window lies over the menu bar until it is
+    done: that wait went from 320 to 520 ms. The window got 32 pt more room on each side, all of it clear. Colors
+    keep a plain ease, and Reduce Motion keeps its fades. 77 belongs to the pull request for Settings.

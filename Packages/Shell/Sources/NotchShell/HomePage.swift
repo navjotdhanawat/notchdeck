@@ -80,6 +80,7 @@ private struct WidgetContent: View {
 /// The small glass bar under the deck. Moves between pages.
 struct PagePill: View {
     let model: DeckModel
+    let motion: Motion
 
     var body: some View {
         HStack(spacing: 2) {
@@ -87,10 +88,27 @@ struct PagePill: View {
                 button(page, number: index + 1)
             }
         }
+        .backgroundPreferenceValue(CurrentButton.self) { bounds in
+            GeometryReader { space in
+                if let bounds { highlight(space[bounds]) }
+            }
+        }
         .padding(4)
+        // From the last page to the first it travels far, and would bounce out of the pill.
+        .clipShape(.capsule)
         .background { GlassPill() }
         .frame(height: DeckLayout.pillHeight)
         .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+    }
+
+    /// One mark that slides to the current page. With Reduce Motion each page has its own, and they cross-fade.
+    private func highlight(_ place: CGRect) -> some View {
+        Capsule().fill(Palette.wellStrong)
+            .frame(width: place.width, height: place.height)
+            .offset(x: place.minX, y: place.minY)
+            .animation(motion.reduced ? nil : motion.page, value: place)
+            .id(motion.reduced ? model.page : DeckPage.home)
+            .transition(.opacity)
     }
 
     @ViewBuilder private func button(_ page: DeckPage, number: Int) -> some View {
@@ -101,6 +119,12 @@ struct PagePill: View {
             PagePillButton(title: "Home", icon: "house.fill", badge: 0, number: number, current: model.page == page) { model.show(page) }
         }
     }
+}
+
+/// Where the current page's button is.
+private nonisolated struct CurrentButton: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
 private struct PagePillButton: View {
@@ -122,10 +146,10 @@ private struct PagePillButton: View {
             .padding(.horizontal, Space.sm)
             .frame(minWidth: 32)
             .frame(height: 24)
-            .background(current ? Palette.wellStrong : .clear, in: Capsule())
             .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
+        .anchorPreference(key: CurrentButton.self, value: .bounds) { current ? $0 : nil }
         .onHover { hovering = $0 }
         .animation(Motion(reduced: false).hover, value: hovering)
         .accessibilityLabel(badge > 0 ? "\(title), \(badge)" : title)

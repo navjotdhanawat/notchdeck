@@ -45,6 +45,8 @@ nonisolated enum DeckLayout {
     static let wing: CGFloat = 36
     static let belowHeight: CGFloat = 44
     static let belowWidth: CGFloat = 260
-    /// Room around the open deck for its shadow.
-    static let margin: CGFloat = 32
+    /// Room around the open deck for its bounce and its shadow.
+    static let margin: CGFloat = 64
+    /// Room around the closed notch while live info bounces in.
+    static let bounce: CGFloat = 16
 }

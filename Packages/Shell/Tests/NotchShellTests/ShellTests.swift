@@ -47,8 +47,16 @@ struct GeometryTests {
     }
 
     @Test func usesThePillWithoutANotch() {
-        #expect(NotchGeometry(screenWidth: 1920, left: nil, right: nil, topInset: 0) == .pill)
-        #expect(NotchGeometry(screenWidth: 100, left: CGRect(x: 0, y: 0, width: 60, height: 9), right: CGRect(x: 60, y: 0, width: 60, height: 9), topInset: 9) == .pill)
+        #expect(NotchGeometry(screenWidth: 1920, left: nil, right: nil, topInset: 0) == .drawn)
+        #expect(NotchGeometry(screenWidth: 100, left: CGRect(x: 0, y: 0, width: 60, height: 9), right: CGRect(x: 60, y: 0, width: 60, height: 9), topInset: 9) == .drawn)
+    }
+
+    @Test func externalDisplaysCanBeLeftOut() {
+        func shown(_ all: [String], _ onExternal: Bool) -> [String] { DeckShell.shown(all, onExternal: onExternal) { $0 == "built-in" } }
+        #expect(shown(["monitor", "built-in"], true) == ["monitor", "built-in"])
+        #expect(shown(["monitor", "built-in"], false) == ["built-in"])
+        #expect(shown(["main", "second"], false) == ["main"], "with the lid closed there is still one")
+        #expect(shown([], false).isEmpty)
     }
 
     @Test func fullScreenIsAWindowOfTheDisplaysSize() {
@@ -118,8 +126,8 @@ struct PageTests {
         card.live = LiveInfo(style: .below, urgency: 1, label: "x")
         #expect(model.look == .below)
         #expect(model.size(of: .below).height == 76)
-        model.geometry = .pill
-        #expect(model.size(of: .beside).width == NotchGeometry.pill.width)
+        model.geometry = .drawn
+        #expect(model.size(of: .beside).width == NotchGeometry.drawn.width)
     }
 }
 

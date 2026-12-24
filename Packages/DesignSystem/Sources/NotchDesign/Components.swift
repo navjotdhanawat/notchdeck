@@ -8,7 +8,8 @@ public extension View {
     }
 }
 
-/// Black at the top, glass at the bottom. Solid black with Reduce Transparency.
+/// Black at the top, glass at the bottom. Solid black with Reduce Transparency, and while it moves: glass is
+/// costly to draw at a new size in every frame.
 public struct DeckSurface<Outline: Shape>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -21,21 +22,26 @@ public struct DeckSurface<Outline: Shape>: View {
     }
 
     public var body: some View {
-        if glass && !reduceTransparency {
-            ZStack {
-                Color.clear.glassEffect(.regular, in: outline)
-                outline.fill(LinearGradient(stops: [
-                    .init(color: .black, location: 0),
-                    .init(color: .black, location: 0.45),
-                    .init(color: .black.opacity(Palette.glassFloor), location: 0.90),
-                    .init(color: .black.opacity(Palette.glassEdge), location: 1),
-                ], startPoint: .top, endPoint: .bottom))
-                outline.stroke(LinearGradient(
-                    colors: [.clear, Palette.ink.color.opacity(contrast == .increased ? 0.7 : 0.22)],
-                    startPoint: .center, endPoint: .bottom))
+        let clear = glass && !reduceTransparency
+        ZStack {
+            if clear {
+                ZStack {
+                    Color.clear.glassEffect(.regular, in: outline)
+                    outline.fill(LinearGradient(stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: 0.45),
+                        .init(color: .black.opacity(Palette.glassFloor), location: 0.90),
+                        .init(color: .black.opacity(Palette.glassEdge), location: 1),
+                    ], startPoint: .top, endPoint: .bottom))
+                    outline.stroke(LinearGradient(
+                        colors: [.clear, Palette.ink.color.opacity(contrast == .increased ? 0.7 : 0.22)],
+                        startPoint: .center, endPoint: .bottom))
+                }
+                .transition(.identity)
             }
-        } else {
+            // Always there, so the deck is one shape that grows. It clears slowly and comes back at once.
             outline.fill(.black)
+                .animation(clear ? Motion.clearing : nil) { $0.opacity(clear ? 0 : 1) }
         }
     }
 }

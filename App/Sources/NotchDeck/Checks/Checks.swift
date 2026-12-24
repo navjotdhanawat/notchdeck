@@ -6,6 +6,7 @@ import NotchCore
 ///   --soak <minutes>      use every card for a long time and watch memory
 ///   --agents <folder> <s> show a deck that allows what a real agent asks, see AgentCheck
 ///   --update [quietly]    look for an update while another app is in front, see UpdateCheck
+///   --motion <folder>     film the deck opening, changing its page and closing, on every display
 enum Checks {
     static func runIfAsked() -> Bool {
         let arguments = CommandLine.arguments
@@ -15,6 +16,10 @@ enum Checks {
         }
         if arguments.contains("--selftest") {
             Task { exit(await SelfTest(shots: folder(after: "--selftest")).run() ? 0 : 1) }
+            return true
+        }
+        if let folder = folder(after: "--motion") {
+            Task { exit(await MotionFilm(folder: folder).run() ? 0 : 1) }
             return true
         }
         if let folder = folder(after: "--agents") {

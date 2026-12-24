@@ -6,7 +6,7 @@ behavior is checked story by story in [docs/STORIES.md](docs/STORIES.md).
 
 ## Shell
 
-- One panel per display. It grows out of the notch, or out of a small floating pill at
+- One panel per display. It grows out of the notch, or out of a small drawn one at
   top center on a display without one. The notch size comes from `NSScreen`.
 - Closed: black, with small live info left and right when something is happening.
 - Open: a Home page with widgets side by side, then one page per card. A page pill sits below.
@@ -16,8 +16,10 @@ behavior is checked story by story in [docs/STORIES.md](docs/STORIES.md).
   it with a shortcut, and gives it back on closing.
 - Pages change by two-finger swipe, arrow keys, Command-1 to Command-9, or the page pill.
 - Dragging files over it shows three drop zones: Keep, AirDrop, Zip.
-- Works above full-screen apps. In full screen on a display without a notch the pill hides.
+- Works above full-screen apps. In full screen on a display without a notch the drawn one hides.
 - Rebuilds itself when displays change and after wake.
+- A switch in Settings leaves external displays without a deck. It is on at first. Without a built-in
+  display in use, as with the lid closed, the main display keeps its deck.
 
 ## Cards, version 1
 

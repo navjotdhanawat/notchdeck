@@ -55,6 +55,17 @@ Code or Codex, nothing published, no key other than a throwaway one.
 | Update from 1.0.0 to 1.1.0 | pass with a renamed copy and the real feed. On the owner's Mac the offer went unseen, see DECISIONS 72 |
 | The offer of the daily check over another app's window | fail in 1.1.0, one run: behind it. pass with the fix, one run. Over a full screen both were visible |
 
+## 1.2
+
+| Check | Result |
+| --- | --- |
+| Unit tests | pass, 147 tests |
+| Self-test of the release build | pass, 93 checks. Other runs failed on 1 or 2 keyboard steps when another app came forward. Once that was Godot, started every few seconds by something else, with nobody at the Mac |
+| The deck on a real external display, 1920 by 1080 | pass: drawn at the top edge, filmed opening, changing its page and closing |
+| Smoothness, filmed on both displays | pass: frames at most 33 ms apart on the built-in and 27 ms on the external display. Before, up to 53 ms on the external one |
+| The switch for external displays, on a real one | pass, tried by the owner on 2026-12-23 |
+| With the switch off: unplugging, the lid closed, a restart | handed to the owner with the switch, not confirmed one by one |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

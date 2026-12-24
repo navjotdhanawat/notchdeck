@@ -6,8 +6,8 @@ public nonisolated struct NotchGeometry: Equatable, Sendable {
     public let height: CGFloat
     public let hasNotch: Bool
 
-    /// For displays without a notch.
-    public static let pill = NotchGeometry(width: 128, height: 28, hasNotch: false)
+    /// Drawn at the top edge of displays that have none.
+    public static let drawn = NotchGeometry(width: 128, height: 28, hasNotch: false)
 
     public init(width: CGFloat, height: CGFloat, hasNotch: Bool) {
         self.width = width
@@ -22,7 +22,7 @@ public nonisolated struct NotchGeometry: Equatable, Sendable {
         if let left, let right, topInset > 0, screenWidth > left.width + right.width {
             self.init(width: screenWidth - left.width - right.width, height: topInset, hasNotch: true)
         } else {
-            self = .pill
+            self = .drawn
         }
     }
 
@@ -47,6 +47,4 @@ nonisolated enum DeckLayout {
     static let belowWidth: CGFloat = 260
     /// Room around the open deck for its shadow.
     static let margin: CGFloat = 32
-    /// A pill floats this far below the top edge.
-    static let pillInset: CGFloat = 4
 }

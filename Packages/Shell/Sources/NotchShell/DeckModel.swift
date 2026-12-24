@@ -19,6 +19,8 @@ public final class DeckModel {
         case below
         case open(CGSize)
         case dropping
+
+        var isLarge: Bool { switch self { case .open, .dropping: true; case .idle, .beside, .below: false } }
     }
 
     public let registry: CardRegistry
@@ -31,7 +33,6 @@ public final class DeckModel {
     /// For the self-test and screenshots.
     public var forceReduceMotion = false
     var openSettings: () -> Void = {}
-    @ObservationIgnored var haptics = Haptics.none
     @ObservationIgnored var close = CloseDeckAction()
 
     public init(registry: CardRegistry, geometry: NotchGeometry) {
@@ -117,7 +118,7 @@ public final class DeckModel {
     func size(of look: Look) -> CGSize {
         switch look {
         case .idle: CGSize(width: geometry.width, height: geometry.height)
-        // The pill has no camera, so live info fits inside it.
+        // A drawn notch has no camera, so live info fits inside it.
         case .beside: CGSize(width: geometry.width + (geometry.hasNotch ? DeckLayout.wing * 2 : 0), height: geometry.height)
         case .below: CGSize(width: max(geometry.width + 72, DeckLayout.belowWidth),
                             height: geometry.height + DeckLayout.belowHeight)
@@ -134,7 +135,6 @@ public final class DeckModel {
             let below = pages.count > 1 ? DeckLayout.pillGap + DeckLayout.pillHeight : 0
             size = CGSize(width: DeckLayout.width + 2 * DeckLayout.pillGap, height: size.height + below + DeckLayout.pillGap)
         }
-        if !geometry.hasNotch { size.height += DeckLayout.pillInset }
         // One more point on top: the pointer stops at the very edge.
         return CGRect(x: -size.width / 2, y: -1, width: size.width, height: size.height + 1)
     }

@@ -306,7 +306,7 @@ struct CardChecks {
         await shoot(deck, "clipboard-empty")
 
         let clips: [ClipContent] = [.files([URL(filePath: "/tmp/Lease 2027.pdf")]), .link(URL(string: "https://developer.apple.com/design")!),
-                                    .image(Demo.picture(.png)), .text("Gate code is on the fridge. Ring twice and wait for Sam to come down."), .text("Fifth clip")]
+                                    .image(Demo.picture(.png)), .text("Gate code is on the fridge. Ring twice and wait for Sam to come down."), .text("npm run build && npm test")]
         for clip in clips { demo.pasteboard.copy(clip); await pause(850) }
         demo.pasteboard.copy(.text("a secret"), marks: ["org.nspasteboard.ConcealedType"])
         await pause(850)

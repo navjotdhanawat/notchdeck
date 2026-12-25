@@ -12,14 +12,17 @@ public final class DeckShell {
     private var isRunning = false
 
     private let registry: CardRegistry
+    private let space: any WindowSpace
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
 
     /// The self-test turns `followsPointer` off, so whoever uses the Mac meanwhile does not disturb it.
     private let followsPointer: Bool
 
-    public init(registry: CardRegistry, showsOnExternalDisplays: Bool = true, followsPointer: Bool = true) {
+    public init(registry: CardRegistry, showsOnExternalDisplays: Bool = true, followsPointer: Bool = true,
+                space: any WindowSpace = SystemWindowSpace()) {
         self.showsOnExternalDisplays = showsOnExternalDisplays
         self.registry = registry
+        self.space = space
         self.followsPointer = followsPointer
     }
 
@@ -78,7 +81,7 @@ public final class DeckShell {
                 deck.panel.orderFrontRegardless()
                 kept.append(deck)
             } else {
-                let deck = DeckController(screen: screen, registry: registry, followsPointer: followsPointer)
+                let deck = DeckController(screen: screen, registry: registry, space: space, followsPointer: followsPointer)
                 deck.model.openSettings = openSettings
                 kept.append(deck)
             }

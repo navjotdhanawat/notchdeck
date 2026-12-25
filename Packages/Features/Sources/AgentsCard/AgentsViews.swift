@@ -48,6 +48,7 @@ private struct SessionList: View {
                 }
                 .scrollIndicators(.never)
             }
+            ForEach(card.lost, id: \.self) { AgentRow(card: card, agent: $0) }
             if let hint = card.hint { Text(hint).font(.deckCaption).foregroundStyle(Palette.highlight.color) } else { LimitsRow(limits: card.limits) }
         }
     }
@@ -463,6 +464,7 @@ private struct AgentRow: View {
             switch card.connections[agent] {
             case .notConnected?: Button("Connect…") { card.review(agent, connecting: true) }.buttonStyle(PillButtonStyle())
             case .outdated?: Button("Update…") { card.review(agent, connecting: true) }.buttonStyle(PillButtonStyle())
+            case .lost?: Button("Reconnect…") { card.review(agent, connecting: true) }.buttonStyle(PillButtonStyle())
             case .connected?, .connectedWithoutLimits?: Image(systemName: "checkmark").font(.deckCaptionStrong).foregroundStyle(card.accent).accessibilityHidden(true)
             default: EmptyView()
             }
@@ -555,6 +557,7 @@ struct AgentsSettings: View {
                 switch card.connections[agent] {
                 case .notConnected?: Button("Connect…") { card.review(agent, connecting: true) }
                 case .outdated?: Button("Update…") { card.review(agent, connecting: true) }
+                case .lost?: Button("Reconnect…") { card.review(agent, connecting: true) }
                 case .connected?, .connectedWithoutLimits?: Button("Disconnect…") { card.review(agent, connecting: false) }
                 default: EmptyView()
                 }
@@ -593,6 +596,7 @@ struct AgentsSettings: View {
         case .notConnected?: "Not connected"
         case .connected?, .connectedWithoutLimits?: "Connected"
         case .outdated?: "Connected by another version"
+        case .lost?: "NotchDeck was moved, so nothing arrives"
         case .blocked(let reason)?: reason
         }
     }

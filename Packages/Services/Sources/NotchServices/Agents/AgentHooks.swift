@@ -9,6 +9,8 @@ public nonisolated enum AgentConnection: Equatable, Sendable {
     case connectedWithoutLimits
     /// Connected by another version, or from another place on disk.
     case outdated
+    /// Its hooks start a copy of NotchDeck that was moved or deleted, so nothing arrives.
+    case lost
     /// The settings file cannot be used, and why.
     case blocked(String)
 }
@@ -76,7 +78,9 @@ public nonisolated struct SystemAgentHooks: AgentConnecting, Sendable {
             if found.isEmpty { return .notConnected }
             let wanted = events(agent).map { "\($0.name) \(command(agent, asks: $0.asks))" }
             // Interrupt depends on the version, so it does not count either way.
-            guard Set(found.map { "\($0.event) \($0.command)" }.filter { !$0.hasPrefix("Interrupt ") }) == Set(wanted) else { return .outdated }
+            guard Set(found.map { "\($0.event) \($0.command)" }.filter { !$0.hasPrefix("Interrupt ") }) == Set(wanted) else {
+                return found.contains { Self.startsNothing($0.command) } ? .lost : .outdated
+            }
             return agent == .claude && !StatusLine.isOurs(root["statusLine"]) ? .connectedWithoutLimits : .connected
         } catch {
             return .blocked("\(file(agent).lastPathComponent) is not valid JSON, so NotchDeck leaves it alone.")
@@ -179,6 +183,11 @@ public nonisolated struct SystemAgentHooks: AgentConnecting, Sendable {
     // MARK: Finding hooks
 
     static func isOurs(_ command: String) -> Bool { command.contains("/notchdeck-hook'") }
+    /// Whether the program one of our hooks starts is gone. The hook itself says nothing about it.
+    static func startsNothing(_ command: String) -> Bool {
+        guard let path = command.firstMatch(of: #/^\[ ! -x '(.+?)' \] \|\| /#)?.1 else { return false }
+        return !FileManager.default.isExecutableFile(atPath: String(path).replacing("'\\''", with: "'"))
+    }
     static func isOld(_ command: String) -> Bool { command.contains("/notch-bridge\"") }
 
     private static func entries(_ root: JSONText) -> [(event: String, command: String)] {

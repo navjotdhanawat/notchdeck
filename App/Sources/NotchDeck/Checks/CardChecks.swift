@@ -108,6 +108,14 @@ struct CardChecks {
         await pause(500)
         await shoot(deck, "agents-none")
         deck.close("test")
+        // The app was moved, so the hooks start a program that is not there.
+        let connected = demo.agentHooks.settings, good = try? String(contentsOf: connected, encoding: .utf8)
+        try? good?.replacing("/Applications/NotchDeck.app", with: "/Applications/Gone.app").write(to: connected, atomically: true, encoding: .utf8)
+        report.check("hooks of an app that was moved are found", await demo.agentHooks.connection(to: .claude) == .lost)
+        deck.open(.card("agents"))
+        await pause(600)
+        await shoot(deck, "agents-lost")
+        deck.close("test")
 
         let socket = demo.storage.appending(path: "agents.sock")
         let shop = DemoAgent(socket: socket), site = DemoAgent(socket: socket, session: "two", folder: "/Users/sam/Code/website")
@@ -133,6 +141,11 @@ struct CardChecks {
         deck.model.show(.card("agents"))
         await pause(500)
         await shoot(deck, "agents-one", over: true)
+        // From here on the hooks are right again.
+        try? good?.write(to: connected, atomically: true, encoding: .utf8)
+        deck.model.show(.home)
+        deck.model.show(.card("agents"))
+        await pause(500)
         report.check("the page pill stays where it is", deck.model.look == low)
         site.send("UserPromptSubmit", ["prompt": "Add a pricing page"], agent: "codex")
         await pause(400)

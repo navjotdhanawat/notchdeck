@@ -12,7 +12,8 @@ final class FakeLink: AgentLink {
     func answer(_ request: AgentRequest, _ decision: AgentDecision) { answers.append(decision) }
 }
 struct FakeHooks: AgentConnecting {
-    func connection(to agent: AgentKind) async -> AgentConnection { .notConnected }
+    var claude = AgentConnection.notConnected
+    func connection(to agent: AgentKind) async -> AgentConnection { agent == .claude ? claude : .notConnected }
     func change(for agent: AgentKind, connecting: Bool, limits: Bool?) async throws -> HookChange {
         HookChange(agent: agent, file: URL(filePath: "/x"), isConnecting: connecting, removesOldNotchDeck: false, lines: [], before: nil, after: Data())
     }
@@ -122,12 +123,21 @@ struct AgentBoardTests {
     let link = FakeLink(), opener = FakeOpener(), clock = Clock()
     let folder = FileManager.default.temporaryDirectory.appending(path: "agents-\(UUID().uuidString)")
 
-    func card(showFor: Duration = .seconds(5), sound: @escaping (Bool) -> Void = { _ in }) async throws -> AgentsCard {
-        let card = AgentsCard(storage: folder, link: link, hooks: FakeHooks(), opener: opener, playSound: sound, now: { [clock] in clock.now }, showFor: showFor)
+    func card(showFor: Duration = .seconds(5), hooks: FakeHooks = FakeHooks(), sound: @escaping (Bool) -> Void = { _ in }) async throws -> AgentsCard {
+        let card = AgentsCard(storage: folder, link: link, hooks: hooks, opener: opener, playSound: sound, now: { [clock] in clock.now }, showFor: showFor)
         try await card.start()
         return card
     }
     func send(_ message: AgentMessage) { link.receive?(.message(message)) }
+
+    @Test func saysSoWhenAnAgentCanNoLongerReport() async throws {
+        let card = try await card(hooks: FakeHooks(claude: .lost))
+        #expect(card.lost == [.claude] && !card.isAnyConnected)
+        #expect(card.live?.style == .below && card.live?.opensPage == true && card.flash?.name == "Claude Code")
+        card.pageAppeared(byShortcut: false)
+        #expect(card.live == nil, "told once")
+        #expect(try await self.card(hooks: FakeHooks(claude: .outdated)).live == nil, "another copy reports just as well")
+    }
 
     @Test func aNoteBetweenAgentsKeepsTheOwnersTask() async throws {
         let card = try await card()

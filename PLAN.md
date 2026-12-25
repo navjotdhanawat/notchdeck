@@ -29,6 +29,8 @@ was not available.
 - Real hover, trackpad swipes, and drags from and to Finder.
 - The bouncier motion of DECISIONS 78 under a real pointer: how buttons and drop zones give, and real clicks
   beside the deck. The film covers opening, pages and closing on the built-in display only.
+- The deck in its own space (DECISIONS 83) with a real file drag, on a second display, and on macOS 26. Mission
+  Control, Show Desktop, a full-screen app, hovering and the keyboard were tried on macOS 27, built-in display.
 - The gear in the page pill and Command-Comma under a real pointer and keyboard.
 - Permission prompts for Clipboard, Automation and Calendars, and what the cards do with the
   real thing behind them: Music, your calendars, your clipboard.

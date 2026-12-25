@@ -25,7 +25,7 @@ public final class DeckController {
     /// Why the deck last closed, for the self-test.
     public private(set) var closeReason = ""
 
-    init(screen: NSScreen, registry: CardRegistry, followsPointer: Bool = true) {
+    init(screen: NSScreen, registry: CardRegistry, space: any WindowSpace, followsPointer: Bool = true) {
         screenFrame = screen.frame
         displayID = screen.displayID
         self.followsPointer = followsPointer
@@ -49,6 +49,7 @@ public final class DeckController {
         model.close = CloseDeckAction(for: self) { [weak self] in self?.close("the card is done") }
         panel.setFrame(frame(for: model.look), display: true)
         panel.orderFrontRegardless()
+        space.hold(panel)
         // Live info comes and goes while the deck is closed.
         let looks = Observations { [weak model] in model?.look ?? .idle }
         follower = Task { [weak self] in

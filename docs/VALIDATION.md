@@ -94,6 +94,18 @@ running, settings unchanged. From 1.1.1 it has not been tried.
 | The update from 1.3.0 to 1.4.0 | todo, after publishing |
 | The gear with a real pointer, on an external display, with VoiceOver | todo |
 
+## 1.4.1
+
+| Check | Result |
+| --- | --- |
+| Unit tests | pass, 156 tests |
+| Self-test of the release build | pass, 102 checks. The first run failed on one keyboard step, around when somebody last used the Mac. The four after it passed |
+| The deck shows once in Mission Control, and stays in place with Show Desktop and on the way to a full-screen app | pass on macOS 27, built-in display, in screen recordings |
+| A window in a space of its own gets hovering and the keyboard | pass, with a test window |
+| Hooks of an app that was moved are found, and Reconnect is offered | pass in the unit tests and the self-test |
+| The update from 1.4.0 to 1.4.1 | todo, after publishing |
+| A real file drag, a second display, macOS 26 | todo |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

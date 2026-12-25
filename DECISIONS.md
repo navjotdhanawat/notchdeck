@@ -196,3 +196,13 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     the deck with made-up data in front of scenes in the website's colors, and `tools/showcase/make.sh` makes that and
     the pictures in `docs/showcase` again after a change. It is an animated WebP of 2 MB, as a GIF has only 256 colors.
     The badges say only what is checked or fixed: the check on `main`, release, licence, macOS, chip and language.
+83. **The deck sits in a space of its own**, made with private SkyLight calls. A window that joins all spaces is drawn at
+    the top of Mission Control and again in the picture of each desktop, and it slides away on the way to a full-screen
+    app. The public flags do not help: without `stationary` Show Desktop throws the deck off the screen, just when a file
+    is to be dragged to it. The space has the level of ordinary ones, or the deck would cover its own menus. Without the
+    calls the deck is the ordinary window it was. The protocol is in the shell, like the look at full-screen windows,
+    because the shell may not import Services.
+84. **An agent whose hooks start a program that is gone is not called connected.** Hooks hold the app's full path and say
+    nothing when it is not there, so after moving the app Claude Code just never showed up, while the page said "No agents
+    running". The card now says so under the notch at launch and offers Reconnect. It does not repair the file by itself:
+    the owner sees every change to it first.

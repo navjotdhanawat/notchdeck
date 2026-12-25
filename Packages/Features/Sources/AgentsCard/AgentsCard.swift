@@ -19,7 +19,7 @@ public final class AgentsCard: NotchCard {
     public var pageSize: CGSize { CGSize(width: 640, height: change != nil || current != nil ? 280 : 216) }
     public var badge: Int { board.pending.count }
     public var live: LiveInfo? {
-        if let flash { return LiveInfo(style: .below, urgency: 90, label: flash.label, opensPage: current != nil) }
+        if let flash { return LiveInfo(style: .below, urgency: 90, label: flash.label, opensPage: current != nil || !lost.isEmpty) }
         if let current { return LiveInfo(urgency: 80, label: "\(name(of: current)) asks for you", opensPage: true) }
         // Quieter than a song's countdown to a meeting, louder than the song.
         if board.working > 0 { return LiveInfo(urgency: 20, label: board.working == 1 ? "1 agent working" : "\(board.working) agents working") }
@@ -90,6 +90,10 @@ public final class AgentsCard: NotchCard {
         isRunning = true
         try await link.start { [weak self] in self?.receive($0) }
         await check()
+        // Its hooks fail without a word, so the agent would just never show up.
+        if isRunning, flash == nil, let agent = lost.first {
+            show(Flash(icon: "exclamationmark.triangle.fill", name: agent.name, text: "Has to be connected again"))
+        }
     }
 
     public func stop() {
@@ -154,6 +158,10 @@ public final class AgentsCard: NotchCard {
         case .failed(let session): flash = Flash(icon: "exclamationmark.triangle.fill", name: session.name, text: "Stopped by an error")
         }
         if playsSound { playSound(needsYou) }
+        show(flash)
+    }
+
+    private func show(_ flash: Flash) {
         flashing?.cancel()
         self.flash = flash
         flashing = Task { [weak self, showFor] in
@@ -252,6 +260,9 @@ public final class AgentsCard: NotchCard {
     // MARK: Connecting
 
     var isAnyConnected: Bool { connections.values.contains { [.connected, .connectedWithoutLimits, .outdated].contains($0) } }
+
+    /// Agents that were connected and can no longer report.
+    var lost: [AgentKind] { AgentKind.allCases.filter { connections[$0] == .lost } }
 
     private func check() async {
         for agent in AgentKind.allCases {

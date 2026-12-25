@@ -164,6 +164,7 @@ server.
 | API | For | Without it |
 | --- | --- | --- |
 | DisplayServices (`Get`, `Set`, `CanChangeBrightness`, change notifications) | Brightness. macOS has no public way | The card shows volume only |
+| SkyLight (`SLSSpaceCreate` and five more for spaces) | The deck stays in place in Mission Control and between spaces | It shows twice in Mission Control and slides with the space |
 
 Two things are public calls with undocumented content: the notifications Music and Spotify send
 when a song changes, and the marks password managers put on copied secrets.

@@ -271,7 +271,22 @@ struct AgentHooksTests {
         try put("{}", at: settings)
         try await hooks().apply(try await hooks().change(for: .claude, connecting: true, limits: nil))
         #expect(try await hooks().change(for: .claude, connecting: true, limits: nil).lines.isEmpty)
+    }
+
+    @Test func aCopyThatIsGoneIsNotJustAnotherVersion() async throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        try put("{}", at: settings)
+        let helper = home.appending(path: "it's here/notchdeck-hook")
+        try put("", at: helper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
+        try await hooks(helper.path).apply(try await hooks(helper.path).change(for: .claude, connecting: true, limits: nil))
+        #expect(await hooks(helper.path).connection(to: .claude) == .connected)
         #expect(await hooks("/Applications/Other/notchdeck-hook").connection(to: .claude) == .outdated)
+        try FileManager.default.removeItem(at: helper)
+        #expect(await hooks("/Applications/Other/notchdeck-hook").connection(to: .claude) == .lost)
+        // Connecting again is all it takes.
+        try await hooks("/Applications/Other/notchdeck-hook").apply(try await hooks("/Applications/Other/notchdeck-hook").change(for: .claude, connecting: true, limits: nil))
+        #expect(await hooks("/Applications/Other/notchdeck-hook").connection(to: .claude) == .connected)
     }
 
     @Test func olderClaudeVersionsGetNoEventTheyDoNotKnow() async throws {

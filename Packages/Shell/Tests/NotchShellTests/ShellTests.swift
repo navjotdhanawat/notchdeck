@@ -41,6 +41,14 @@ func running(_ cards: [any NotchCard], off: [CardID] = []) async -> CardRegistry
 
 let notch = NotchGeometry(width: 185, height: 32, hasNotch: true)
 
+struct WindowSpaceTests {
+    @Test func withoutThePrivateCallsTheDeckStaysAnOrdinaryWindow() {
+        let panel = DeckPanel()
+        #expect(!SystemWindowSpace(framework: "/nothing/here").hold(panel))
+        #expect(panel.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]))
+    }
+}
+
 struct GeometryTests {
     @Test func readsTheNotchFromTheScreen() {
         let left = CGRect(x: 0, y: 950, width: 663.5, height: 32), right = CGRect(x: 848.5, y: 950, width: 663.5, height: 32)

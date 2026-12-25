@@ -66,7 +66,8 @@ any phase ──turn off──▶ off   (stop() always runs)
 
 `App/CardCatalog.swift` is the only file that lists cards. Services are built there and
 passed through initializers. There are no singletons of our own. Every system API sits
-behind a protocol in NotchServices, with a fake for tests and for demo mode.
+behind a protocol in NotchServices, with a fake for tests and for demo mode. The exception is
+`WindowSpace`, which holds the deck in place: it belongs to the panel, so it is in the shell.
 
 ## Storage
 

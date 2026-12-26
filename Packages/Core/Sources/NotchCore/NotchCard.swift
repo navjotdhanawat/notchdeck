@@ -98,6 +98,8 @@ public nonisolated struct CardShortcut: Equatable, Sendable {
     var live: LiveInfo? { get }
     /// Light around the closed notch. Only while something is going on: it is hard to look away from.
     var light: NotchLight? { get }
+    /// A small figure that comes out from behind the closed notch. `nil` sends it back in.
+    var pet: PetPose? { get }
     var shortcut: CardShortcut? { get }
     /// Its shortcut was pressed while it runs. Return true when that did the job, and the deck stays as it is.
     func shortcutPressed() -> Bool
@@ -118,6 +120,7 @@ public extension NotchCard {
     var badge: Int { 0 }
     var live: LiveInfo? { nil }
     var light: NotchLight? { nil }
+    var pet: PetPose? { nil }
     var shortcut: CardShortcut? { nil }
     func shortcutPressed() -> Bool { false }
     func pageAppeared(byShortcut: Bool) {}

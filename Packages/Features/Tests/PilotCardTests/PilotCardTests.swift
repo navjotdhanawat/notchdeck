@@ -97,4 +97,54 @@ struct PilotCardTests {
         try await next.start()
         #expect(next.settingsData.effect == nil)
     }
+
+    @Test func settingsFromBeforeThePetKeepTheirLight() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(#"{"version":1,"payload":{"effect":"trace"}}"#.utf8).write(to: folder.appending(path: "pilot.json"))
+        let card = make()
+        try await card.start()
+        #expect(card.settingsData == PilotSettings(effect: .trace, showsPet: true))
+    }
+
+    @Test func thePetIsOutOnlyWhileThereIsARequest() async {
+        let card = make()
+        #expect(card.pet == nil)
+        card.begin(nil)
+        #expect(card.pet == .listen)
+        await until { card.stage == .working }
+        #expect(card.pet == .peek)
+        card.showPet(false)
+        #expect(card.pet == nil && card.light != nil)
+        card.stop()
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    @Test func thePetRestsWhileNothingChanges() async {
+        let card = make()
+        card.begin(card.examples[0])
+        await until { if case .asking = card.stage { true } else { false } }
+        #expect(card.pet == .listen)
+        await until { card.pet == nil }
+        #expect(card.pet == nil && card.light?.mood == .asking && card.live != nil, "the question itself stays")
+        card.answer(true)
+        #expect(card.pet == .peek, "the next change brings it back")
+        await until { card.pet == .cheer }
+        #expect(card.pet == .cheer)
+        await until { card.pet == nil }
+        #expect(card.pet == nil)
+    }
+
+    @Test func thePetNodsAtANo() async {
+        let card = make()
+        card.begin(card.examples[0])
+        await until { if case .asking = card.stage { true } else { false } }
+        card.answer(false)
+        #expect(card.pet == .nod)
+        await until { if case .finished = card.stage { true } else { false } }
+        #expect(card.pet == .nod)
+        card.begin(nil)
+        #expect(card.pet == .listen && !card.declined)
+        card.stop()
+    }
 }

@@ -9,6 +9,7 @@
 | Pilot | The addon that does things on this Mac when asked by voice. A demo for now | agent, assistant, operator |
 | Request | What Pilot was asked to do | command, prompt |
 | Light | The glow around the closed notch while Pilot works | halo, animation |
+| Pet | The drop of ink that comes out from behind the notch while Pilot is awake | mascot, avatar, buddy |
 | Page | What the deck shows: Home, or one card | tab, screen |
 | Home | The first page, with several widgets side by side | dashboard |
 | Widget | A card's small version on Home | tile |

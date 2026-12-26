@@ -57,6 +57,10 @@ process of its own: a crash there must not end the deck.
 A card may ask for a `NotchLight`: an effect and a mood. The shell draws it in a window of its own under the deck, on
 the display where it began. That window lets every click through, which the deck's window cannot (DECISIONS 79, 86).
 
+The pet is asked for the same way, with a `PetPose`. RealityKit draws it in a third window, between the light and the
+deck, so the deck hides what has not come out. `PetMotion` holds all movement and draws nothing. The window and the 3D
+scene exist only while the pet is out.
+
 ## CardRegistry
 
 Owns order, on/off and lifecycle. Each card has a phase:

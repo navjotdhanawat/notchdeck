@@ -214,6 +214,7 @@ struct PilotSettingsView: View {
             LabeledContent(effect.detail) { Button("Show") { card.choose(effect) }.help("Show this light around the notch") }
                 .foregroundStyle(.secondary)
         }
+        Toggle("Show the pet while Pilot is awake", isOn: Binding { card.settingsData.showsPet } set: { card.showPet($0) })
         LabeledContent("Listen, or stop", value: card.shortcut?.label ?? "")
     }
 }

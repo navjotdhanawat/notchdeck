@@ -116,6 +116,16 @@ running, settings unchanged. From 1.1.1 it has not been tried.
 | `scripts/check_extensibility.sh` | pass |
 | ⌃⌥P on a real keyboard, the light on a second display, over a full-screen app and in Mission Control | todo |
 
+## The pet, a prototype
+
+| Check | Result |
+| --- | --- |
+| `--pet` on the release build: out and back over a dark and a light backdrop, woken again on its way in | pass, 9 checks, with pictures |
+| CPU while it is out | 7 to 10%, so it rests 4 seconds after each change. Asleep 0.02% |
+| Memory while it is out | about 195 MB, 82 to 89 MB asleep |
+| Whether the movement feels right | pass, the owner on 2026-12-26 |
+| Battery and GPU use, a second display | todo |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

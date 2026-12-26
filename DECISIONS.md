@@ -217,3 +217,9 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     as a demo, uses no microphone and no network, and asks for no permission. Its models are made-up files of a few bytes.
 88. **Pilot has ⌃⌥P**, because ⌃⌥A belongs to Agents and macOS uses ⌃⌥Space to switch keyboards. The shortcut does not
     open the deck: it starts listening, and stops Pilot at any time.
+89. **The pet is made in code and drawn live by RealityKit.** Its eyes follow the pointer, which a film made beforehand
+    cannot do. It is one turned shape and a few balls, so there is no model file. Drawing it takes 7 to 10% CPU and over
+    100 MB, so it exists only while it is out.
+90. **The pet rests while nothing changes.** Four seconds after a change it goes back in, and the next change brings it
+    out. Drawing fewer frames would make it stutter and still cost something. The light and live info stay, so nothing
+    is missed. Only listening keeps it out, because then it is what you talk to.

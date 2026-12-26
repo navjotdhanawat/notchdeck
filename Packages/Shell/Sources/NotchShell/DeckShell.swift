@@ -17,6 +17,7 @@ public final class DeckShell {
     /// The light's window and what it shows, for the self-test.
     public var lightWindow: NSWindow? { lighting.window.flatMap { $0.isVisible ? $0 : nil } }
     public var light: NotchLight? { lighting.light }
+    public var petWindow: NSWindow? { lighting.pet.window }
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
 
     /// The self-test turns `followsPointer` off, so whoever uses the Mac meanwhile does not disturb it.

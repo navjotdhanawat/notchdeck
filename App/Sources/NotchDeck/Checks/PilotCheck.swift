@@ -54,7 +54,7 @@ struct PilotCheck {
 
         // Above everything, an installed NotchDeck too.
         let level = deck.panel.level.rawValue
-        deck.panel.level = NSWindow.Level(rawValue: level + 3)
+        deck.panel.level = NSWindow.Level(rawValue: level + 4)
         let area = DeckInput(deck: deck).screenFrame
         let backdrop = NSWindow(contentRect: area, styleMask: .borderless, backing: .buffered, defer: false)
         backdrop.isReleasedWhenClosed = false

@@ -8,6 +8,7 @@ import NotchShell
 struct SelfTest {
     let shots: URL?
     private let report = Report()
+    private let look = NotchLook()
 
     func run() async -> Bool {
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
@@ -21,7 +22,7 @@ struct SelfTest {
         let registry = CardRegistry(cards: [one, two])
         registry.startCards()
         _ = await until { registry.runningCards.count == 2 }
-        let shell = DeckShell(registry: registry, followsPointer: false)
+        let shell = DeckShell(registry: registry, look: look, followsPointer: false)
         shell.start()
         defer { shell.stop() }
         let check = report.check
@@ -63,7 +64,7 @@ struct SelfTest {
         check("and the deck makes room for it", model.phase == .closed)
         _ = await until { deck.panel.frame == deck.closedFrame }
         deck.open(.home, byShortcut: true)
-        input.press(.letter(","), .command); check("Command-comma on Home opens Settings at the top", opened.count == 2 && opened[1] == nil)
+        input.press(.letter(","), .command); check("Command-comma on Home opens Settings where it was left", opened.count == 2 && opened[1] == nil)
         _ = await until { deck.panel.frame == deck.closedFrame }
         deck.open(.card("alpha"))
         await pause(400)
@@ -159,7 +160,8 @@ struct SelfTest {
     private func light(_ shell: DeckShell, _ deck: DeckController, _ card: StubCard, _ input: DeckInput) async {
         let check = report.check, closed = deck.panel.frame
         for effect in LightEffect.allCases {
-            card.light = NotchLight(effect, .working)
+            look.choose(effect)
+            card.light = .working
             check("\(effect.rawValue) lights up behind the notch", await until { shell.light?.effect == effect && shell.lightWindow != nil }
                   && shell.lightWindow!.level.rawValue < deck.panel.level.rawValue && deck.panel.frame == closed)
         }
@@ -193,23 +195,14 @@ struct SelfTest {
 
     private func updatesFromSettings(_ registry: CardRegistry, shot: URL?) async -> Bool {
         var asked = 0
-        let window = SettingsWindow(registry: registry, switches: [
-            SettingSwitch("Open at login", isOn: { false }, set: { $0 }),
-            SettingSwitch("Show on external displays", isOn: { true }, set: { $0 }),
-            SettingSwitch("Check for updates every day", isOn: { false }, set: { $0 }),
-        ], commands: [AppCommand("Check for Updates…") { asked += 1 }]).make()
+        let window = SettingsWindow(registry: registry, general: [SettingSwitch("Open at login", isOn: { false }, set: { $0 })],
+            updates: UpdateSettings(version: "1.0", lastCheck: { nil }, daily: SettingSwitch("Check for updates every day", isOn: { false }, set: { $0 }),
+                                    check: AppCommand("Check for Updates…") { asked += 1 })).make()
         window.orderFrontRegardless()
         await pause(400)
         if let shot { Capture.save(window, to: shot) }
-        // Clicks down the left side of the first section, where only the button does something.
-        for y in stride(from: 60.0, to: 220, by: 10) where asked == 0 {
-            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let place = NSPoint(x: 80, y: window.frame.height - y)
-                if let event = NSEvent.mouseEvent(with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                  windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { window.sendEvent(event) }
-            }
-            await pause(20)
-        }
+        // Down through the page's right side, left of the switches, where only the button does something.
+        for y in stride(from: 80.0, to: 300, by: 10) where asked == 0 { window.click(at: 680, fromTop: y); await pause(20) }
         let answered = await until { asked == 1 }
         window.close()
         return answered

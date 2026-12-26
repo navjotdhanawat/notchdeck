@@ -112,7 +112,7 @@ Only while Pilot has a request, and gone 4 seconds after it is done. The open de
 | Needs you | amber, faster | A hand and the question under the notch |
 | Done | green | A checkmark |
 
-Choosing an effect in Settings shows it on the real notch. Off leaves live info alone.
+The owner chooses one effect for every card, on the Notch page of Settings. Choosing one shows it on the real notch. Off leaves live info alone.
 
 ## Pet, a prototype
 
@@ -131,7 +131,7 @@ It stays out while Pilot listens. After any other change it stays 4 seconds, the
 one. The light and the live info stay, so a question is never missed.
 
 Its eyes follow the pointer, and it blinks. Clicks go through it. With Reduce Motion it is there at once and holds
-still. It can be turned off without the light.
+still. It can be turned off without the light, for every addon at once.
 
 ## Input
 
@@ -144,10 +144,23 @@ still. It can be turned off without the light.
 | Open Settings at the card in front | Gear in the page pill | Command-Comma |
 | Close | Move away, click elsewhere | Escape |
 
+The shortcuts with Control-Option are the ones it comes with. Each can be changed in Settings, to a key with at least
+two of ⌃ ⌥ ⌘, so ordinary shortcuts of other apps cannot be taken away.
+
 Keys reach the deck only while it has the keyboard: after a click in it, or when opened by a
 shortcut. A deck opened by hover leaves the keyboard with the app you are typing in.
 
 The pointer counts as on the deck over the deck and the page pill, not over the empty part of the window.
+
+## Settings
+
+An ordinary window in the system's colors, 780 by 456 pt, light or dark like the Mac. The deck's ink and black stay on
+the deck. The sidebar has a tile per page: a card's accent with its icon in dark ink, gray for pages that are no card.
+
+- A page starts with the card's tile, name, one sentence and a full-size switch. Switches in rows are small.
+- Rows have a title and a line under it that says what happens. Notes that are no setting go under the section.
+- A warning is an icon with words, in `Palette.caution`. On a selected row the icon is white.
+- Removing something leaves Undo in its place in the list.
 
 ## Sound
 

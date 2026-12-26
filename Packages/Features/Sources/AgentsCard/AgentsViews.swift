@@ -549,44 +549,70 @@ struct AgentsWidget: View {
 
 struct AgentsSettings: View {
     let card: AgentsCard
+    /// The change was asked for here and not on the deck, which shows it itself.
+    @State private var asked = false
 
     var body: some View {
-        Toggle("Play a sound when an agent finishes or needs you", isOn: Binding { card.playsSound } set: { card.setSound($0) })
-        ForEach(AgentKind.allCases, id: \.self) { agent in
-            LabeledContent {
-                switch card.connections[agent] {
-                case .notConnected?: Button("Connect…") { card.review(agent, connecting: true) }
-                case .outdated?: Button("Update…") { card.review(agent, connecting: true) }
-                case .lost?: Button("Reconnect…") { card.review(agent, connecting: true) }
-                case .connected?, .connectedWithoutLimits?: Button("Disconnect…") { card.review(agent, connecting: false) }
-                default: EmptyView()
-                }
-            } label: {
-                Text(agent.name)
-                Text(Self.detail(card.connections[agent]))
+        Section {
+            Toggle(isOn: Binding { card.playsSound } set: { card.setSound($0) }) {
+                Text("Play a sound")
+                Text("When an agent finishes or needs you")
             }
         }
-        if [.connected, .connectedWithoutLimits].contains(card.connections[.claude]) {
-            let isOn = card.connections[.claude] == .connected
-            LabeledContent {
-                Button(isOn ? "Hide…" : "Show…") { card.review(.claude, connecting: true, limits: !isOn) }
-            } label: {
-                Text("How much of your Claude plan is left")
-                Text(isOn ? "Shown under your agents" : "Uses Claude Code’s status line. One you have keeps working")
-            }
-        }
-        if let change = card.change {
-            VStack(alignment: .leading, spacing: Space.sm) {
-                Text("These lines change in \((change.file.path as NSString).abbreviatingWithTildeInPath):")
-                LinesView(lines: change.lines).frame(height: 180).background(.black, in: .rect(cornerRadius: Radius.tile))
-                HStack {
-                    Spacer()
-                    Button("Cancel") { card.cancelChange() }
-                    Button(change.isConnecting ? "Connect" : "Disconnect") { card.applyChange() }.disabled(card.isApplying)
+        Section {
+            ForEach(AgentKind.allCases, id: \.self) { agent in
+                LabeledContent {
+                    switch card.connections[agent] {
+                    case .notConnected?: Button("Connect…") { review(agent, connecting: true) }
+                    case .outdated?: Button("Update…") { review(agent, connecting: true) }
+                    case .lost?: Button("Reconnect…") { review(agent, connecting: true) }
+                    case .connected?, .connectedWithoutLimits?: Button("Disconnect…") { review(agent, connecting: false) }
+                    default: EmptyView()
+                    }
+                } label: {
+                    Text(agent.name)
+                    status(card.connections[agent])
                 }
             }
+            if [.connected, .connectedWithoutLimits].contains(card.connections[.claude]) {
+                let isOn = card.connections[.claude] == .connected
+                Toggle(isOn: Binding { isOn } set: { review(.claude, connecting: true, limits: $0) }) {
+                    Text("Show how much of your Claude plan is left")
+                    Text("Changes Claude Code’s status line. You see the lines first")
+                }
+            }
+        } header: { Text("Connections") } footer: {
+            if let note = card.problem ?? card.hint { Text(note).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading) }
         }
-        if let note = card.problem ?? card.hint { Text(note).foregroundStyle(.secondary) }
+        .sheet(isPresented: Binding { asked && card.change != nil } set: { if !$0 { cancel() } }) {
+            if let change = card.change { ChangeSheet(card: card, change: change, cancel: cancel) }
+        }
+        .onChange(of: card.change == nil) { if card.change == nil { asked = false } }
+    }
+
+    private func review(_ agent: AgentKind, connecting: Bool, limits: Bool? = nil) {
+        asked = true
+        card.review(agent, connecting: connecting, limits: limits)
+    }
+    private func cancel() {
+        asked = false
+        card.cancelChange()
+    }
+
+    @ViewBuilder private func status(_ connection: AgentConnection?) -> some View {
+        switch connection {
+        case .connected?, .connectedWithoutLimits?:
+            HStack(spacing: Space.xs) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
+                Text(Self.detail(connection))
+            }
+        case .lost?, .outdated?, .blocked?:
+            HStack(spacing: Space.xs) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.caution).accessibilityHidden(true)
+                Text(Self.detail(connection))
+            }
+        default: Text(Self.detail(connection))
+        }
     }
 
     static func detail(_ connection: AgentConnection?) -> String {
@@ -599,5 +625,30 @@ struct AgentsSettings: View {
         case .lost?: "NotchDeck was moved, so nothing arrives"
         case .blocked(let reason)?: reason
         }
+    }
+}
+
+/// The exact lines, before anything is written.
+private struct ChangeSheet: View {
+    let card: AgentsCard
+    let change: HookChange
+    let cancel: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.md) {
+            Text("\(change.isConnecting ? "Connect" : "Disconnect") \(change.agent.name)").font(.headline)
+            Text("These lines change in \((change.file.path as NSString).abbreviatingWithTildeInPath). A copy of the file is kept.")
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            LinesView(lines: change.lines).frame(height: 180).background(Palette.deck.color, in: .rect(cornerRadius: Radius.tile))
+            if let problem = card.problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Palette.caution) }
+            HStack {
+                Spacer()
+                Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
+                Button(change.isConnecting ? "Connect" : "Disconnect") { card.applyChange() }.keyboardShortcut(.defaultAction).disabled(card.isApplying)
+            }
+        }
+        .padding(Space.xl)
+        .frame(width: 480)
     }
 }

@@ -33,7 +33,7 @@ struct PetCheck {
             await pause(300)
             let empty = await Shot.take(area, to: folder.appending(path: "\(name)-0-asleep.png"))
             card.live = LiveInfo(urgency: 1, label: "Listening")
-            card.light = dark ? NotchLight(.aurora, .listening) : nil
+            card.light = dark ? .listening : nil
             card.pet = .listen
             let start = ContinuousClock.now
             for (number, moment) in [250, 550, 900, 1200, 2200].enumerated() {

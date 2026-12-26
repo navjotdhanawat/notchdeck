@@ -89,6 +89,7 @@ and brightness show in a short row when they change.
 | ⌃⌥D | Open or close the deck from any app |
 | ⌃⌥V | Open Clipboard with search ready. Return copies the first match |
 | ⌃⌥A | Open Agents. The numbers answer the question on the page, the last one in your own words |
+| Settings > a card > Change | Use other keys for its shortcut. ⌃⌥D is under Notch |
 | Space, Delete, ⌘A, ⌘Z in Files | Preview, remove, select all, undo remove |
 
 **No notch?** On a display without one, NotchDeck draws a small notch at the top edge. Settings can leave it out on

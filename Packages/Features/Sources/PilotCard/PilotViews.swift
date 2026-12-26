@@ -200,41 +200,4 @@ struct PilotStrip: View {
         }
     }
 }
-
-struct PilotSettingsView: View {
-    let card: PilotCard
-
-    var body: some View {
-        Picker("Light around the notch", selection: Binding { card.settingsData.effect } set: { card.choose($0) }) {
-            ForEach(LightEffect.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-            Divider()
-            Text("Off").tag(LightEffect?.none)
-        }
-        if let effect = card.settingsData.effect {
-            LabeledContent(effect.detail) { Button("Show") { card.choose(effect) }.help("Show this light around the notch") }
-                .foregroundStyle(.secondary)
-        }
-        Toggle("Show the pet while Pilot is awake", isOn: Binding { card.settingsData.showsPet } set: { card.showPet($0) })
-        LabeledContent("Listen, or stop", value: card.shortcut?.label ?? "")
-    }
-}
-
-private extension LightEffect {
-    var title: String {
-        switch self {
-        case .aurora: "Aurora"
-        case .trace: "Trace"
-        case .ripple: "Ripple"
-        case .screenEdge: "Screen Edge"
-        }
-    }
-    var detail: String {
-        switch self {
-        case .aurora: "A soft glow that breathes."
-        case .trace: "A light that runs along the edge."
-        case .ripple: "Rings that spread from the notch."
-        case .screenEdge: "A glow around the whole display."
-        }
-    }
-}
 #endif

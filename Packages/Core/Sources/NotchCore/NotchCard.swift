@@ -50,18 +50,6 @@ public nonisolated struct LiveInfo: Equatable, Sendable {
 /// How wide a card's widget is on Home.
 public nonisolated enum WidgetWidth: Equatable, Sendable { case flexible, fixed(CGFloat) }
 
-/// A key that opens the deck on one card from any app.
-public nonisolated struct CardShortcut: Equatable, Sendable {
-    /// A virtual key code, pressed together with Control and Option.
-    public let keyCode: UInt32
-    /// How it is written, for example "⌃⌥V".
-    public let label: String
-    public init(keyCode: UInt32, label: String) {
-        self.keyCode = keyCode
-        self.label = label
-    }
-}
-
 /// One tool in the deck. See ADDING_A_CARD.md.
 ///
 /// Everything after `stop()` has a default, so a small card stays small.
@@ -97,10 +85,14 @@ public nonisolated struct CardShortcut: Equatable, Sendable {
     var badge: Int { get }
     var live: LiveInfo? { get }
     /// Light around the closed notch. Only while something is going on: it is hard to look away from.
-    var light: NotchLight? { get }
+    /// Which light it is, the owner chooses for all cards.
+    var light: LightMood? { get }
     /// A small figure that comes out from behind the closed notch. `nil` sends it back in.
     var pet: PetPose? { get }
+    /// A key that opens the deck on this card from any app. The owner can change it.
     var shortcut: CardShortcut? { get }
+    /// What the shortcut does, for Settings.
+    var shortcutDetail: String { get }
     /// Its shortcut was pressed while it runs. Return true when that did the job, and the deck stays as it is.
     func shortcutPressed() -> Bool
     /// The page came forward. `byShortcut` means the keyboard is on this card.
@@ -110,6 +102,7 @@ public nonisolated struct CardShortcut: Equatable, Sendable {
 
     @ViewBuilder func compact(_ slot: CompactSlot) -> Compact
     @ViewBuilder func strip(_ side: StripSide) -> Strip
+    /// Sections of its page in Settings, shown while it runs.
     @ViewBuilder func settings() -> SettingsContent
 }
 
@@ -119,9 +112,10 @@ public extension NotchCard {
     var widgetWidth: WidgetWidth? { nil }
     var badge: Int { 0 }
     var live: LiveInfo? { nil }
-    var light: NotchLight? { nil }
+    var light: LightMood? { nil }
     var pet: PetPose? { nil }
     var shortcut: CardShortcut? { nil }
+    var shortcutDetail: String { "Opens \(title) from any app" }
     func shortcutPressed() -> Bool { false }
     func pageAppeared(byShortcut: Bool) {}
     func deckClosed() {}

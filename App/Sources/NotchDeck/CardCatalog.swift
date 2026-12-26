@@ -49,7 +49,7 @@ enum CardCatalog {
             LevelsCard(volume: services.volume, brightness: services.brightness),
         ]
         #if DEBUG
-        cards.append(PilotCard(storage: storage, models: services.pilotModels(storage), pilot: services.pilot))
+        cards.append(PilotCard(models: services.pilotModels(storage), pilot: services.pilot))
         cards.append(HelloCard())
         #endif
         return cards

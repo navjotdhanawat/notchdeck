@@ -2,7 +2,6 @@
 import AppKit
 import NotchCore
 import NotchShell
-import PilotCard
 import SwiftUI
 
 /// Installs the Pilot mock, runs it and takes a picture of every light. Debug builds only. About a minute.
@@ -17,18 +16,18 @@ struct PilotCheck {
         defer { demo.cleanUp() }
         let registry = CardRegistry(cards: CardCatalog.cards(storage: demo.storage, services: demo.services), storedIn: demo.storage)
         registry.startCards()
-        let shell = DeckShell(registry: registry, followsPointer: false)
+        let look = NotchLook()
+        let shell = DeckShell(registry: registry, look: look, followsPointer: false)
         shell.start()
         defer { registry.stopCards(); shell.stop() }
-        guard let deck = shell.decks.first(where: { $0.model.geometry.hasNotch }) ?? shell.decks.first,
-              let pilot = registry.card("pilot") as? PilotCard else { return false }
+        guard let deck = shell.decks.first(where: { $0.model.geometry.hasNotch }) ?? shell.decks.first else { return false }
         report.context = { "\(registry.phase(of: "pilot")), \(deck.model.look), light \(String(describing: shell.light))" }
         let installed = demo.storage.appending(path: "Pilot"), partial = demo.storage.appending(path: "Pilot.partial")
         func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
         _ = await until { registry.phase(of: "files") == .running }
 
         report.check("Pilot is not in the deck before it is installed", !deck.model.pages.contains(.card("pilot")))
-        let settings = SettingsWindow(registry: registry), window = settings.make()
+        let settings = SettingsWindow(registry: registry, look: look), window = settings.make()
         window.orderFrontRegardless()
         await pause(300)
         settings.go(to: "pilot"); await pause(400)
@@ -45,8 +44,8 @@ struct PilotCheck {
         report.check("a second try installs and starts it", await until(20) { registry.phase(of: "pilot") == .running } && exists(installed))
         settings.go(to: "pilot"); await pause(400)
         Capture.save(window, to: folder.appending(path: "settings-3-installed.png"))
-        settings.go(to: "hello"); await pause(400)
-        Capture.save(window, to: folder.appending(path: "settings-4-cards.png"))
+        settings.goToNotch(); await pause(400)
+        Capture.save(window, to: folder.appending(path: "settings-4-notch.png"))
         window.close()
         deck.open(.card("pilot")); await pause(900)
         await Capture.glass(deck.panel, to: folder.appending(path: "page-2-examples.png"))
@@ -66,7 +65,7 @@ struct PilotCheck {
         let near = NSRect(x: area.midX - 260, y: area.maxY - 130, width: 520, height: 130)
 
         for effect in LightEffect.allCases {
-            pilot.show(effect)
+            look.choose(effect)
             report.check("\(effect.rawValue) comes", await until { shell.light?.effect == effect && shell.lightWindow != nil })
             await pause(700)
             let place = effect == .screenEdge ? area : near
@@ -75,12 +74,12 @@ struct PilotCheck {
             report.check("\(effect.rawValue) moves", one != nil && one != two)
         }
         deck.model.forceReduceMotion = true
-        pilot.show(.trace); await pause(900)
+        look.choose(.trace); await pause(900)
         let one = shoot(near, "light-reduced-1"); await pause(450)
         report.check("Reduce Motion: it holds still", one != nil && one == shoot(near, "light-reduced-2"))
         deck.model.forceReduceMotion = false
 
-        pilot.show(.aurora)
+        look.choose(.aurora)
         shell.toggle("pilot")
         report.check("the shortcut listens and leaves the deck closed", deck.model.phase == .closed && registry.liveCard?.id == "pilot")
         await pause(1500); _ = shoot(near, "run-1-listening")
@@ -96,8 +95,8 @@ struct PilotCheck {
         await Capture.glass(deck.panel, to: folder.appending(path: "page-3-question.png"))
         // The amber button at the right end of the question.
         for y in stride(from: 100.0, to: 150, by: 6) where registry.liveCard?.live?.opensPage == true { DeckInput(deck: deck).click(at: 570, fromTop: y); await pause(30) }
-        report.check("a click on Add to Cart goes on", await until { registry.light?.mood == .working })
-        report.check("and it finishes", await until(8) { registry.light?.mood == .done })
+        report.check("a click on Add to Cart goes on", await until { registry.light == .working })
+        report.check("and it finishes", await until(8) { registry.light == .done })
         await pause(300)
         await Capture.glass(deck.panel, to: folder.appending(path: "page-4-done.png"))
         deck.close("test")

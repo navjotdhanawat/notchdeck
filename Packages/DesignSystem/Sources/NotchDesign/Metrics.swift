@@ -11,6 +11,8 @@ public nonisolated enum Space {
 }
 
 public nonisolated enum Radius {
+    /// A key cap, 24 pt high.
+    public static let key: CGFloat = 4
     public static let row: CGFloat = 8
     public static let tile: CGFloat = 14
     public static let deck: CGFloat = 32

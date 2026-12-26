@@ -12,7 +12,7 @@ public final class ClipboardCard: NotchCard {
     public let icon = "doc.on.clipboard.fill"
     public let accent = Accent.teal.color
     public let requiredPermissions: [any Permission]
-    public let shortcut: CardShortcut? = CardShortcut(keyCode: 9, label: "⌃⌥V")
+    public let shortcut: CardShortcut? = CardShortcut(keyCode: 9, key: "V")
     public var pageSize: CGSize { CGSize(width: 640, height: history.clips.isEmpty ? 136 : 216) }
 
     private(set) var history = ClipHistory()
@@ -178,9 +178,10 @@ public final class ClipboardCard: NotchCard {
         save()
     }
 
-    func exclude(_ app: SourceApp) {
+    /// - Parameter index: where it was, when a removal is undone.
+    func exclude(_ app: SourceApp, at index: Int? = nil) {
         guard !excluded.contains(where: { $0.bundleID == app.bundleID }) else { return }
-        excluded.append(app)
+        excluded.insert(app, at: min(index ?? excluded.count, excluded.count))
         save()
     }
 

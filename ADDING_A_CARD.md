@@ -41,7 +41,7 @@ public final class WaterCard: NotchCard {
 2. `App/Package.swift`: add `.product(name: "WaterCard", package: "Features")`.
 3. `App/Sources/NotchDeck/CardCatalog.swift`: `import WaterCard`, and add `WaterCard()` to the list.
 
-The card now has a page, a button in the page pill, a switch in Settings and the menu, and a
+The card now has a page, a button in the page pill, a page in Settings, a switch there and in the menu, and a
 place in the saved order.
 
 ## What else a card can have
@@ -56,9 +56,10 @@ All of these have a default, so add only what you need. The full list is in
 | `widgetWidth` | A place on Home. `expanded(.widget)` draws it |
 | `strip(_:)` | Buttons left and right of the notch |
 | `badge` | A number in the page pill |
-| `light` | A glow around the closed notch while it works on something |
-| `settings()` | Rows in Settings |
-| `shortcut` | A Control-Option shortcut that opens its page |
+| `light` | A glow around the closed notch while it works on something. The card gives the mood, the owner the effect |
+| `settings()` | Sections on its page in Settings, while it runs |
+| `shortcut` | A shortcut that opens its page. The owner can change it |
+| `shortcutDetail` | What Settings says the shortcut does |
 | `shortcutPressed` | Something else for that shortcut to do, with the deck left as it is |
 | `pageAppeared`, `deckClosed` | A moment to refresh or tidy up |
 | `FileDropReceiving` | Drop zones when files are dragged to the notch |

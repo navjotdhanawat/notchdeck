@@ -44,51 +44,53 @@ struct CardChecks {
         report.check("with one card the gear is still there", await until { opened == ["files"] } && deck.model.pages.count == 1)
     }
 
-    /// The gear on a page leads to that card's part of Settings.
+    /// The gear on a page leads to that card's page in Settings.
     private func settings(_ registry: CardRegistry) async {
-        let settings = SettingsWindow(registry: registry, switches: [SettingSwitch("Open at login", isOn: { false }, set: { $0 })])
+        let shortcuts = Shortcuts(registry: registry)
+        let settings = SettingsWindow(registry: registry, shortcuts: shortcuts, general: [SettingSwitch("Open at login", isOn: { false }, set: { $0 })])
+        // The first click on the gear makes the window and names the card at once.
+        settings.go(to: "clipboard")
         let window = settings.make()
         window.orderFrontRegardless()
         defer { window.close() }
-        func scrolled(_ view: NSView?) -> CGFloat? {
-            guard let view else { return nil }
-            if let scroll = view as? NSScrollView, let content = scroll.documentView, content.frame.height > scroll.frame.height + 1 { return scroll.documentVisibleRect.minY }
-            return view.subviews.lazy.compactMap { scrolled($0) }.first
+        report.context = { "titled \(window.title), shortcut \(shortcuts.shortcut(of: "clipboard")?.label ?? "none")" }
+        report.check("a new Settings window opens at the card", await until { window.title == "Clipboard" })
+        for card in registry.cards {
+            settings.go(to: card.id)
+            await pause(300)
+            if let shots { Capture.save(window, to: shots.appending(path: "settings-\(card.id.rawValue).png")) }
+            report.check("Settings has a page for \(card.title)", window.title == card.title)
         }
-        await pause(500)
-        let top = scrolled(window.contentView)
-        for card in ["files", "clipboard", "calendar", "media"] {
-            settings.go(to: CardID(rawValue: card))
-            await pause(400)
-            if let shots { Capture.save(window, to: shots.appending(path: "settings-\(card).png")) }
-            if card == "clipboard" { report.check("Settings scrolls to the card it was opened for", top != nil && scrolled(window.contentView) != top) }
-        }
-        // Twice, as asking for the top again must work too.
-        var clipboard: CGFloat?
-        for _ in 1...2 {
-            settings.go(to: "clipboard")
-            await pause(400)
-            clipboard = scrolled(window.contentView)
-            settings.go(to: nil)
-            await pause(400)
-        }
-        if let shots { Capture.save(window, to: shots.appending(path: "settings-top.png")) }
-        let back = scrolled(window.contentView)
-        report.context = { "scrolled to \(back ?? -1), at first \(top ?? -1)" }
-        report.check("and back to the top from Home", back == top)
+        settings.go(to: nil)
+        report.check("and stays where it was left", window.title == registry.cards.last?.title)
 
-        // The first click on the gear makes the window and names the card at once.
-        let fresh = SettingsWindow(registry: registry, switches: [SettingSwitch("Open at login", isOn: { false }, set: { $0 })])
-        let first = fresh.make()
-        fresh.go(to: "clipboard")
-        first.orderFrontRegardless()
-        defer { first.close() }
-        await pause(700)
-        if let shots { Capture.save(first, to: shots.appending(path: "settings-first.png")) }
-        let last = clipboard
-        let there = scrolled(first.contentView)
-        report.context = { "scrolled to \(there ?? -1), in the old window \(last ?? -1)" }
-        report.check("a new Settings window opens at the card too", there != nil && there == last)
+        settings.goToAllCards()
+        await pause(400)
+        if let shots { Capture.save(window, to: shots.appending(path: "settings-cards.png")) }
+        // The first row's switch.
+        let first = registry.installedCards[0]
+        window.click(at: 747, fromTop: 74)
+        report.check("All Cards turns a card off", await until { registry.phase(of: first.id) == .off })
+        window.click(at: 747, fromTop: 74)
+        report.check("and on again", await until { registry.phase(of: first.id) == .running })
+
+        settings.go(to: "clipboard")
+        await pause(400)
+        func record(_ code: UInt16, _ key: String, _ flags: NSEvent.ModifierFlags) async {
+            for x in stride(from: 690.0, to: 740, by: 10) where !shortcuts.isRecording { window.click(at: x, fromTop: 164); await pause(60) }
+            if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                            context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code) { NSApp.postEvent(event, atStart: false) }
+            await pause(200)
+        }
+        await record(8, "c", .command)
+        report.check("Command-C is not taken from other apps", shortcuts.isRecording && !shortcuts.isChanged("clipboard"))
+        await record(0, "a", [.control, .option])
+        report.check("nor the shortcut of another card", shortcuts.isRecording && !shortcuts.isChanged("clipboard"))
+        if let shots { Capture.save(window, to: shots.appending(path: "settings-recording.png")) }
+        await record(8, "c", [.control, .command])
+        report.check("new keys are kept", !shortcuts.isRecording && shortcuts.shortcut(of: "clipboard")?.label == "⌃⌘C")
+        await record(53, "\u{1B}", [])
+        report.check("Escape keeps what was there", !shortcuts.isRecording && shortcuts.shortcut(of: "clipboard")?.label == "⌃⌘C")
     }
 
     private func agents(_ deck: DeckController, demo: Demo) async {

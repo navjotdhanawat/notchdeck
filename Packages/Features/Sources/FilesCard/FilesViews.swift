@@ -163,14 +163,16 @@ struct FilesStrip: View {
 struct FilesSettings: View {
     let card: FilesCard
     var body: some View {
-        LabeledContent {
-            Button("Show in Finder") {
-                try? FileManager.default.createDirectory(at: card.archives, withIntermediateDirectories: true)
-                card.previewer.open([card.archives])
+        Section {
+            LabeledContent {
+                Button("Show in Finder") {
+                    try? FileManager.default.createDirectory(at: card.archives, withIntermediateDirectories: true)
+                    card.previewer.open([card.archives])
+                }
+            } label: {
+                Text("Zip archives")
+                Text("New archives are kept in the app’s own folder until you move or delete them.")
             }
-        } label: {
-            Text("Zip archives")
-            Text("New archives are kept in the app’s own folder until you move or delete them.")
         }
     }
 }

@@ -11,6 +11,7 @@ struct Broken: LocalizedError { var errorDescription: String? { "It broke." } }
     let accent = Color.red
     var requiredPermissions: [any Permission] = []
     var live: LiveInfo?
+    var shortcut: CardShortcut?
     var error: (any Error)?
     var gate: AsyncStream<Void>?
     var starts = 0
@@ -49,6 +50,7 @@ func until(_ condition: () -> Bool) async {
     let accent = Color.red
     let downloadSize: Int64 = 1_000
     var isInstalled = false
+    var shortcut: CardShortcut?
     var installs = 0
     var starts = 0
     var stops = 0

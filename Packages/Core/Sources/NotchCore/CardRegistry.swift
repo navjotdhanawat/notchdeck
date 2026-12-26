@@ -81,8 +81,8 @@ public final class CardRegistry {
         }
     }
 
-    /// The light of the first running card that asks for one.
-    public var light: NotchLight? { runningCards.lazy.compactMap(\.light).first }
+    /// What the first running card that wants light says.
+    public var light: LightMood? { runningCards.lazy.compactMap(\.light).first }
 
     public var pet: PetPose? { runningCards.lazy.compactMap(\.pet).first }
 
@@ -250,15 +250,6 @@ public extension CardRegistry {
     /// Keeps the owner's choices in `deck.json`. An unreadable file means a fresh start.
     convenience init(cards: [any NotchCard], storedIn folder: URL) {
         let store = VersionedStore<DeckSettings>(name: "deck", in: folder, version: 1)
-        let log = Log.category("settings")
-        var settings = DeckSettings()
-        do { settings = try store.load().value ?? settings } catch {
-            log.error("Unable to read deck settings: \(error.localizedDescription, privacy: .public)")
-        }
-        self.init(cards: cards, settings: settings) { settings in
-            do { try store.save(settings) } catch {
-                log.error("Unable to save deck settings: \(error.localizedDescription, privacy: .public)")
-            }
-        }
+        self.init(cards: cards, settings: store.value() ?? DeckSettings()) { store.keep($0) }
     }
 }

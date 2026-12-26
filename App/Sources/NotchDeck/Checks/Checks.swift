@@ -7,6 +7,7 @@ import NotchCore
 ///   --agents <folder> <s> show a deck that allows what a real agent asks, see AgentCheck
 ///   --update [quietly]    look for an update while another app is in front, see UpdateCheck
 ///   --motion <folder>     film the deck opening, changing its page and closing, on every display
+///   --pilot <folder>      install and run the Pilot mock, see PilotCheck. Debug builds only
 ///   --showcase <folder>   film a tour of the cards for the README, see tools/showcase
 enum Checks {
     static func runIfAsked() -> Bool {
@@ -23,6 +24,12 @@ enum Checks {
             Task { exit(await MotionFilm(folder: folder).run() ? 0 : 1) }
             return true
         }
+        #if DEBUG
+        if let folder = folder(after: "--pilot") {
+            Task { exit(await PilotCheck(folder: folder).run() ? 0 : 1) }
+            return true
+        }
+        #endif
         if let folder = folder(after: "--showcase") {
             Task { exit(await Showcase(folder: folder).run() ? 0 : 1) }
             return true

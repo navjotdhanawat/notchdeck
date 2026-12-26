@@ -8,7 +8,7 @@ let kit: [Target.Dependency] = [
     .product(name: "NotchCore", package: "Core"), .product(name: "NotchDesign", package: "DesignSystem"),
     .product(name: "NotchServices", package: "Services"),
 ]
-let cards = ["AgentsCard", "FilesCard", "ClipboardCard", "MediaCard", "CalendarCard", "LevelsCard", "HelloCard"]
+let cards = ["AgentsCard", "FilesCard", "ClipboardCard", "MediaCard", "CalendarCard", "LevelsCard", "PilotCard", "HelloCard"]
 
 let package = Package(
     name: "Features",

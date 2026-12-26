@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Builds the app, wraps it in a bundle and signs it.
 #   scripts/build.sh              release build in build/NotchDeck.app
-#   scripts/build.sh --debug      debug build in build/debug/NotchDeck.app, with the Hello card
+#   scripts/build.sh --debug      debug build in build/debug/NotchDeck.app, with the Hello card and the Pilot mock
 #   scripts/build.sh --open       also start it (replaces a running copy of this build)
 #   scripts/build.sh --install    release build, copied to /Applications
 #   scripts/build.sh --public     release build for other people: signed ad hoc, so it does not carry

@@ -3,6 +3,8 @@ import Observation
 
 public nonisolated enum CardPhase: Equatable, Sendable {
     case off
+    /// An addon that is being downloaded and made ready.
+    case installing(InstallProgress)
     case starting
     case running
     case needsPermission(Need)
@@ -34,6 +36,8 @@ public final class CardRegistry {
     public private(set) var cards: [any NotchCard]
     private var phases: [CardID: CardPhase] = [:]
     private var settings: DeckSettings
+    /// Read from disk at launch and after every install, so views hear about it.
+    private var missing: Set<CardID> = []
 
     @ObservationIgnored private var tasks: [CardID: Task<Void, Never>] = [:]
     /// Changes with every start and stop, so a late start knows it is no longer wanted.
@@ -47,6 +51,7 @@ public final class CardRegistry {
         // New cards go to the end, in the order the app lists them.
         let known = settings.order.compactMap { id in cards.first { $0.id == id } }
         self.cards = known + cards.filter { !settings.order.contains($0.id) }
+        missing = Set(addons.filter { !$0.isInstalled }.map(\.id))
     }
 
     // MARK: Reading
@@ -56,8 +61,16 @@ public final class CardRegistry {
     public var cardsOn: [any NotchCard] { cards.filter { phase(of: $0.id).isOn } }
     public var runningCards: [any NotchCard] { cards.filter { phase(of: $0.id) == .running } }
 
+    public var addons: [any AddonCard] { cards.compactMap { $0 as? any AddonCard } }
+    /// Always true for a card that is not an addon.
+    public func isInstalled(_ id: CardID) -> Bool { !missing.contains(id) }
+    /// Everything but the addons that are not installed.
+    public var installedCards: [any NotchCard] { cards.filter { isInstalled($0.id) } }
+
     /// Off, and never decided about: the deck may offer to turn it on.
-    public func isUndecided(_ id: CardID) -> Bool { settings.isOn[id.rawValue] == nil && !phase(of: id).isOn }
+    public func isUndecided(_ id: CardID) -> Bool {
+        settings.isOn[id.rawValue] == nil && !phase(of: id).isOn && isInstalled(id)
+    }
 
     /// The running card whose live info matters most. Earlier cards win a tie.
     public var liveCard: (any NotchCard)? {
@@ -68,6 +81,9 @@ public final class CardRegistry {
         }
     }
 
+    /// The light of the first running card that asks for one.
+    public var light: NotchLight? { runningCards.lazy.compactMap(\.light).first }
+
     /// The running card that takes dropped files, if there is one.
     public var fileReceiver: (any FileDropReceiving)? {
         runningCards.lazy.compactMap { $0 as? any FileDropReceiving }.first
@@ -75,9 +91,13 @@ public final class CardRegistry {
 
     // MARK: Changing
 
-    /// At launch. Never shows a permission prompt.
+    /// At launch. Never shows a permission prompt, and never downloads anything.
     public func startCards() {
-        for card in cards where settings.isOn[card.id.rawValue] ?? card.requiredPermissions.isEmpty {
+        for card in cards where settings.isOn[card.id.rawValue] ?? (isInstalled(card.id) && card.requiredPermissions.isEmpty) {
+            guard isInstalled(card.id) else {
+                phases[card.id] = .failed("The download did not finish.")
+                continue
+            }
             start(card, mayAsk: false)
         }
     }
@@ -86,7 +106,7 @@ public final class CardRegistry {
         for card in cardsOn { stop(card) }
     }
 
-    /// The owner turned the card on, so macOS may ask for its permissions now.
+    /// The owner turned the card on, so macOS may ask for its permissions now. An addon is installed first.
     public func turnOn(_ id: CardID) {
         guard let card = card(id) else { return }
         settings.isOn[id.rawValue] = true
@@ -101,12 +121,35 @@ public final class CardRegistry {
         stop(card)
     }
 
+    /// Turns an addon off and removes its files. It is as if it had never been installed.
+    public func uninstall(_ id: CardID) {
+        guard let addon = card(id) as? any AddonCard, isInstalled(id) else { return }
+        settings.isOn[id.rawValue] = nil
+        save(settings)
+        let last = tasks[id]
+        stop(addon)
+        // At once, or the deck would offer to turn it on until its files are gone.
+        missing.insert(id)
+        let run = runs[id]
+        tasks[id] = Task { [weak self] in
+            // A start that was just cancelled may still have the files open.
+            await last?.value
+            guard let self, runs[id] == run else { return }
+            do {
+                try addon.uninstall()
+            } catch {
+                phases[id] = .failed(error.localizedDescription)
+            }
+            readInstalled(addon)
+        }
+    }
+
     /// Try Again, after an error or once a permission was given.
     public func retry(_ id: CardID) {
         guard let card = card(id) else { return }
         switch phase(of: id) {
         case .failed, .needsPermission: start(card, mayAsk: true)
-        case .off, .starting, .running: break
+        case .off, .installing, .starting, .running: break
         }
     }
 
@@ -117,10 +160,13 @@ public final class CardRegistry {
         }
     }
 
+    /// - Parameter index: among the installed cards, which are the ones the owner sees.
     public func move(_ id: CardID, to index: Int) {
         guard let from = cards.firstIndex(where: { $0.id == id }) else { return }
         let card = cards.remove(at: from)
-        cards.insert(card, at: min(max(index, 0), cards.count))
+        let seen = installedCards
+        let next = seen.indices.contains(max(index, 0)) ? seen[max(index, 0)].id : nil
+        cards.insert(card, at: cards.firstIndex { $0.id == next } ?? cards.count)
         settings.order = cards.map(\.id)
         save(settings)
     }
@@ -133,11 +179,14 @@ public final class CardRegistry {
         let previous = tasks[id]
         previous?.cancel()
         // A card waiting for a permission keeps saying so while it is checked again.
-        if case .needsPermission = phase(of: id), !mayAsk {} else { phases[id] = .starting }
+        if case .needsPermission = phase(of: id), !mayAsk {} else { phases[id] = isInstalled(id) ? .starting : .installing(InstallProgress(step: "Preparing", fraction: 0)) }
         tasks[id] = Task { [weak self] in
             // Starts never overlap: an unwanted one ends, and is stopped, before the next begins.
             await previous?.value
             guard self?.runs[id] == run else { return }
+            if let addon = card as? any AddonCard, self?.isInstalled(id) == false {
+                guard await self?.install(addon, run: run) == true else { return }
+            }
             for permission in card.requiredPermissions {
                 var status = await permission.status()
                 if status == .notDetermined, mayAsk { status = await permission.request() }
@@ -160,6 +209,26 @@ public final class CardRegistry {
                 self?.phases[id] = .failed(error.localizedDescription)
             }
         }
+    }
+
+    /// Returns whether the addon is there now and still wanted.
+    private func install(_ addon: any AddonCard, run: Int) async -> Bool {
+        let id = addon.id
+        do {
+            try await addon.install { [weak self] progress in
+                if self?.runs[id] == run { self?.phases[id] = .installing(progress) }
+            }
+        } catch {
+            if runs[id] == run { phases[id] = .failed(error.localizedDescription) }
+        }
+        readInstalled(addon)
+        guard runs[id] == run, isInstalled(id) else { return false }
+        phases[id] = .starting
+        return true
+    }
+
+    private func readInstalled(_ addon: any AddonCard) {
+        if addon.isInstalled { missing.remove(addon.id) } else { missing.insert(addon.id) }
     }
 
     private func stop(_ card: any NotchCard) {

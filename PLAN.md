@@ -26,6 +26,7 @@ Each feature: build, test, run, screenshot, fix, docs, one commit.
 Checked with simulated input or made-up data only. Each needs a person, a device or an app that
 was not available.
 
+- The light on a second display, over a full-screen app, and in Mission Control. Pressing ⌃⌥P on a real keyboard.
 - Real hover, trackpad swipes, and drags from and to Finder.
 - The bouncier motion of DECISIONS 78 under a real pointer: how buttons and drop zones give, and real clicks
   beside the deck. The film covers opening, pages and closing on the built-in display only.
@@ -56,6 +57,18 @@ This app replaces the first NotchDeck, which only handled coding agents. No code
 | 11 | Repository | Pull request that replaces the old code in the public repository | open |
 | 12 | Website | New site from scratch, no tracking | done, not live yet |
 | 13 | Release | Owner merges and publishes | todo |
+
+## Addons
+
+| # | Milestone | Finished when | Status |
+| --- | --- | --- | --- |
+| 14 | Addons | A card can be installed, cancelled, tried again and uninstalled. Nothing of it runs or shows before. | done |
+| 15 | Light | Four effects, chosen in Settings. Clicks go through, under 1% CPU. | done |
+| 16 | Pilot mock | A made-up request from listening to done, with a question before the cart. Debug builds only. | done |
+| 17 | Real Pilot | Models chosen, a process of its own, Microphone, Accessibility and Screen Recording. | todo |
+
+Before 17 is released: a Developer ID, or macOS asks for those three permissions again after every update. The README
+says the app uses the network for two things. Downloading models is a third.
 
 ## Later
 

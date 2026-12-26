@@ -18,7 +18,7 @@ for name in $packages; do
   if [[ $(<"$work/$name.exit") != 0 ]]; then failed=1; grep -E "error:|✘" "$work/$name" | sort -u | head -20; fi
 done
 # Boundaries the compiler cannot see: the shell and core never name a card.
-if grep -rnE '(Agents|Files|Clipboard|Media|Levels|Calendar|Hello)Card' "$root/Packages/Shell/Sources" "$root/Packages/Core/Sources"; then
+if grep -rnE '(Agents|Files|Clipboard|Media|Levels|Calendar|Pilot|Hello)Card' "$root/Packages/Shell/Sources" "$root/Packages/Core/Sources"; then
   echo "The shell or core names a card."; failed=1
 fi
 if [[ "${1:-}" != --unit ]]; then
@@ -26,6 +26,7 @@ if [[ "${1:-}" != --unit ]]; then
   if [[ $(<"$work/build.exit") == 0 ]]; then
     grep warning: "$work/build"
     if grep -q "This card proves the deck" "$app/Contents/MacOS/NotchDeck"; then echo "Release contains the Hello card."; failed=1; fi
+    if grep -q "Does things on this Mac when you ask by voice" "$app/Contents/MacOS/NotchDeck"; then echo "Release contains the Pilot mock."; failed=1; fi
     "$app/Contents/MacOS/NotchDeck" --selftest >"$work/self" 2>&1 || failed=1
     grep -v ^PASS "$work/self"
     echo "Self-test: $(grep -c ^PASS "$work/self") passed, $(grep -c ^FAIL "$work/self") failed"

@@ -49,4 +49,6 @@ nonisolated enum DeckLayout {
     static let margin: CGFloat = 64
     /// Room around the closed notch while live info bounces in.
     static let bounce: CGFloat = 16
+    /// Room around the closed notch for its light.
+    static let lightRoom: CGFloat = 72
 }

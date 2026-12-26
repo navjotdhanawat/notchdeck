@@ -137,6 +137,8 @@ struct SelfTest {
         two.live = nil; one.live = nil
         check("and leaves again", await until { deck.panel.frame == idle })
 
+        await light(shell, deck, one, input)
+
         // Reduce Motion takes a different path through the view, so run the cycle on it too.
         model.forceReduceMotion = true
         deck.open()
@@ -152,6 +154,41 @@ struct SelfTest {
         check("without external displays only the built-in one keeps its deck", shell.decks.count == max(1, builtIn.count) && shell.decks.contains { $0 === deck })
         shell.showsOnExternalDisplays = true
         check("and back on, every display has one", shell.decks.count == NSScreen.screens.count && shell.decks.contains { $0 === deck })
+    }
+
+    private func light(_ shell: DeckShell, _ deck: DeckController, _ card: StubCard, _ input: DeckInput) async {
+        let check = report.check, closed = deck.panel.frame
+        for effect in LightEffect.allCases {
+            card.light = NotchLight(effect, .working)
+            check("\(effect.rawValue) lights up behind the notch", await until { shell.light?.effect == effect && shell.lightWindow != nil }
+                  && shell.lightWindow!.level.rawValue < deck.panel.level.rawValue && deck.panel.frame == closed)
+        }
+        guard let window = shell.lightWindow else { return check("the light has a window", false) }
+        // Asked of macOS, for places all over the light. Nothing is clicked.
+        let frame = window.frame
+        let blocked = stride(from: 0.05, through: 0.95, by: 0.1).contains { x in stride(from: 0.05, through: 0.95, by: 0.1).contains { y in
+            NSWindow.windowNumber(at: NSPoint(x: frame.minX + frame.width * x, y: frame.minY + frame.height * y), belowWindowWithWindowNumber: 0) == window.windowNumber
+        } }
+        check("clicks go through the light", window.ignoresMouseEvents && !blocked)
+        await pause(600)
+        let before = cpuSeconds()
+        await pause(3000)
+        let load = (cpuSeconds() - before) / 3
+        print("the light uses \((load * 100).formatted(.number.precision(.fractionLength(2))))% CPU")
+        check("the light costs under 1% CPU", load < 0.01)
+        deck.open()
+        check("the open deck has no light", await until { shell.light == nil && shell.lightWindow == nil })
+        deck.close("test")
+        check("and it comes back", await until { shell.lightWindow != nil })
+        card.light = nil
+        check("without a card that wants it, it is gone", await until { shell.light == nil && shell.lightWindow == nil })
+        _ = await until { deck.panel.frame == deck.closedFrame }
+    }
+
+    private func cpuSeconds() -> Double {
+        var usage = rusage()
+        getrusage(RUSAGE_SELF, &usage)
+        return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
     }
 
     private func updatesFromSettings(_ registry: CardRegistry, shot: URL?) async -> Bool {

@@ -25,7 +25,7 @@ pages: Home first, then one page per card. Home shows several cards at once as w
 - Most of the deck is black, white and gray. Color comes from content: artwork, thumbnails and
   calendar colors.
 - Each card keeps its accent for small marks: Files amber, Clipboard teal, Media coral,
-  Calendar blue, Levels lilac, Agents green, Hello stone.
+  Calendar blue, Levels lilac, Agents green, Pilot rose, Hello stone.
 - Glass is never lighter than 92% black where text can sit, 72% at the very edge, and it blurs. A white
   web page behind the deck must not be readable through it.
   A unit test checks 4.5:1 with a white wallpaper behind it.
@@ -90,8 +90,29 @@ around the closed notch. Unit tests check both, and that the window waits until 
 
 The deck is one solid black shape while it moves. Its lower edge turns to glass once it stands still.
 
-The waveform is the only thing that loops while closed. Core Animation runs it outside the app.
-It stops when paused and with Reduce Motion.
+The waveform and the light are the only things that loop while closed. Core Animation runs them outside the app.
+They hold still with Reduce Motion, and the waveform when paused.
+
+## Light
+
+Only while Pilot has a request, and gone 4 seconds after it is done. The open deck has none.
+
+| Effect | Looks like |
+| --- | --- |
+| Aurora, the default | A soft glow of two colors that breathes and drifts |
+| Trace | A light that runs along the notch's edge |
+| Ripple | Three rings that spread from the notch |
+| Screen Edge | A glow along the edges of the display |
+
+| Mood | Color | Also shown as |
+| --- | --- | --- |
+| Listening | blue | A waveform on both sides |
+| Thinking | lilac | Three dots |
+| Working | teal | A pointer and the number of the step |
+| Needs you | amber, faster | A hand and the question under the notch |
+| Done | green | A checkmark |
+
+Choosing an effect in Settings shows it on the real notch. Off leaves live info alone.
 
 ## Input
 
@@ -126,6 +147,7 @@ One shared view, one line of text, at most one button:
 | State | Shows |
 | --- | --- |
 | Empty | What to do first |
+| Installing | What is downloaded, how far it is, and Cancel |
 | Loading | A still placeholder in the shape of the content. Only after half a second |
 | Error | What happened, and Try Again |
 | Permission denied | What the card needs it for, and Open System Settings |

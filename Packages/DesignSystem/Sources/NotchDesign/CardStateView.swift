@@ -6,12 +6,15 @@ public struct CardMessage {
     public let title: String
     public let detail: String
     public let action: String?
+    /// For a button that is not what most people want, like Cancel.
+    public let isQuiet: Bool
 
-    public init(icon: String, title: String, detail: String, action: String? = nil) {
+    public init(icon: String, title: String, detail: String, action: String? = nil, isQuiet: Bool = false) {
         self.icon = icon
         self.title = title
         self.detail = detail
         self.action = action
+        self.isQuiet = isQuiet
     }
 }
 
@@ -47,7 +50,7 @@ public struct CardStateView: View {
             Spacer(minLength: Space.sm)
             if let action = message.action {
                 Button(action, action: perform)
-                    .buttonStyle(PillButtonStyle())
+                    .buttonStyle(PillButtonStyle(prominent: !message.isQuiet))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,6 +83,31 @@ public struct WidgetMessage<Footer: View>: View {
                 .frame(height: 28)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// How far something is, along the bottom of a page.
+public struct ProgressLine: View {
+    let fraction: Double
+    let label: String
+
+    public init(_ fraction: Double, label: String) {
+        self.fraction = fraction
+        self.label = label
+    }
+
+    public var body: some View {
+        Capsule().fill(Palette.wellStrong)
+            .frame(height: 4)
+            .overlay(alignment: .leading) {
+                GeometryReader { space in
+                    Capsule().fill(Palette.highlight.color).frame(width: max(4, space.size.width * fraction))
+                }
+            }
+            .animation(Motion(reduced: false).hover, value: fraction)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0))))
     }
 }
 

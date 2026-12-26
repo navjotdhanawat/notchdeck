@@ -9,6 +9,7 @@ import NotchCore
 import NotchServices
 #if DEBUG
 import HelloCard
+import PilotCard
 #endif
 
 /// Everything the cards need from macOS. Checks swap in made-up ones.
@@ -29,6 +30,10 @@ struct CardServices {
         SystemAgentHooks(helper: Bundle.main.bundleURL.appending(path: "Contents/Helpers/notchdeck-hook"), backups: $0.appending(path: "Agent Settings Backups"))
     }
     var sessionOpener: any SessionOpening = SystemSessionOpener()
+    #if DEBUG
+    var pilotModels: (URL) -> any ModelInstalling = { SimulatedModels(folder: $0.appending(path: "Pilot")) }
+    var pilot: any VoicePilot = SimulatedPilot()
+    #endif
 }
 
 /// The only file that lists cards. Order here is the order in a new deck.
@@ -44,6 +49,7 @@ enum CardCatalog {
             LevelsCard(volume: services.volume, brightness: services.brightness),
         ]
         #if DEBUG
+        cards.append(PilotCard(storage: storage, models: services.pilotModels(storage), pilot: services.pilot))
         cards.append(HelloCard())
         #endif
         return cards

@@ -24,7 +24,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         add("Open Deck", to: menu) { $0.shell.toggle() }
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: "Cards"))
-        for card in registry.cards {
+        for card in registry.installedCards {
             let id = card.id
             add(card.title, on: registry.phase(of: id).isOn, to: menu) { menu in
                 if menu.registry.phase(of: id).isOn { menu.registry.turnOff(id) } else { menu.registry.turnOn(id) }

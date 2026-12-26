@@ -106,6 +106,16 @@ running, settings unchanged. From 1.1.1 it has not been tried.
 | The update from 1.4.0 to 1.4.1 | todo, after publishing |
 | A real file drag, a second display, macOS 26 | todo |
 
+## Addons, the light and the Pilot mock
+
+| Check | Result |
+| --- | --- |
+| Unit tests | pass, 172 tests |
+| Self-test of the release build | pass, 111 checks. The light used 0.07% CPU |
+| `--pilot`: install, cancel, install again, every light, one request, uninstall | pass, 22 checks, with pictures |
+| `scripts/check_extensibility.sh` | pass |
+| ⌃⌥P on a real keyboard, the light on a second display, over a full-screen app and in Mission Control | todo |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

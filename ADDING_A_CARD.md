@@ -56,10 +56,21 @@ All of these have a default, so add only what you need. The full list is in
 | `widgetWidth` | A place on Home. `expanded(.widget)` draws it |
 | `strip(_:)` | Buttons left and right of the notch |
 | `badge` | A number in the page pill |
+| `light` | A glow around the closed notch while it works on something |
 | `settings()` | Rows in Settings |
 | `shortcut` | A Control-Option shortcut that opens its page |
+| `shortcutPressed` | Something else for that shortcut to do, with the deck left as it is |
 | `pageAppeared`, `deckClosed` | A moment to refresh or tidy up |
 | `FileDropReceiving` | Drop zones when files are dragged to the notch |
+
+## An addon
+
+A card that needs a large download conforms to `AddonCard` and adds `downloadSize`, `isInstalled`, `install` and
+`uninstall`. The same three lists, nothing else. See `PilotCard`.
+
+- `install` downloads to a temporary name and renames it last, so half a download never counts as installed.
+- It throws when it is cancelled, and leaves nothing behind.
+- `uninstall` removes only what `install` made.
 
 ## Rules
 

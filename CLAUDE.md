@@ -41,7 +41,7 @@ Log choices in DECISIONS.md.
 scripts/check.sh            # unit tests of every package, then the self-test of a release build
 scripts/check.sh --unit     # unit tests only
 scripts/build.sh --open     # release build in build/, started
-scripts/build.sh --debug    # debug build in build/debug/, with the Hello card
+scripts/build.sh --debug    # debug build in build/debug/, with the Hello card and the Pilot mock
 scripts/release.sh 1.2.0     # prepares a release, publishes nothing
 tools/make_icon.sh && tools/icon_review.sh   # compile the icon, render every look
 ```

@@ -1,6 +1,7 @@
 # Stories
 
 Checks: `[unit]` unit test, `[snap]` screenshot, `[self]` scripted run of the app,
+`[pilot]` the debug build with `--pilot <folder>`,
 `[manual]` a person must try it. Status: `todo`, `doing`, `done`, `dropped`.
 
 ## M1 Core loop: foundation, shell, files
@@ -188,6 +189,21 @@ UX: Settings > Agents > Show… or Hide…, with the change shown first. The tim
 Status: done
 ### S-055 Hear when an agent needs you
 - [unit] Offered once while connecting. Nothing changes before Connect, and a choice that was made is kept.
+Status: done
+
+### S-056 Install an addon
+- [unit] Not in the deck, the menu or the cards before it is installed. Launch never downloads.
+- [unit] Cancel leaves nothing, a failure can be tried again, Uninstall removes only the addon's files.
+- [pilot] Offer, progress and Cancel in Settings and on its page.
+Status: done
+### S-057 See from anywhere what Pilot is doing
+- [self] Each light comes, lets clicks through, costs under 1% CPU, and goes when the deck opens or it is over.
+- [pilot] It moves, and holds still with Reduce Motion.
+Status: done
+### S-058 Ask Pilot for something (mock)
+- [unit] It asks before the cart. No ends it there. The shortcut and Turn Off stop everything.
+- [pilot] The whole request, from ⌃⌥P to done.
+UX: marked Demo on its page, and the result says that nothing was opened. Debug builds only.
 Status: done
 
 ## Later

@@ -206,3 +206,14 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
     nothing when it is not there, so after moving the app Claude Code just never showed up, while the page said "No agents
     running". The card now says so under the notch at launch and offers Reconnect. It does not repair the file by itself:
     the owner sees every change to it first.
+85. **An addon is a card with an install step, not code loaded later.** Loading code into a running app needs a stable
+    interface and a signature, and public builds have none that macOS trusts. The code is small, the models are not, so
+    only those are downloaded. The registry treats installing as one more phase. What is on disk decides, so the saved
+    settings did not change.
+86. **The light has a window of its own.** The deck's window takes clicks wherever something is drawn (79), so a glow in
+    it would block the menu bar around the notch. The second window ignores the pointer. It is hidden while the deck is
+    open.
+87. **Pilot is a mock and stays out of release builds.** People would install an agent that does nothing. It marks itself
+    as a demo, uses no microphone and no network, and asks for no permission. Its models are made-up files of a few bytes.
+88. **Pilot has ⌃⌥P**, because ⌃⌥A belongs to Agents and macOS uses ⌃⌥Space to switch keyboards. The shortcut does not
+    open the deck: it starts listening, and stops Pilot at any time.

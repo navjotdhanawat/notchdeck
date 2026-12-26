@@ -20,7 +20,7 @@ let package = Package(
                 .product(name: "NotchCore", package: "Core"), .product(name: "NotchDesign", package: "DesignSystem"),
                 .product(name: "NotchServices", package: "Services"), .product(name: "NotchShell", package: "Shell"),
                 .product(name: "AgentsCard", package: "Features"), .product(name: "FilesCard", package: "Features"), .product(name: "ClipboardCard", package: "Features"), .product(name: "MediaCard", package: "Features"), .product(name: "LevelsCard", package: "Features"), .product(name: "CalendarCard", package: "Features"),
-                .product(name: "HelloCard", package: "Features"),
+                .product(name: "HelloCard", package: "Features"), .product(name: "PilotCard", package: "Features"),
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)]

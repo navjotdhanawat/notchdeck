@@ -31,9 +31,17 @@ behavior is checked story by story in [docs/STORIES.md](docs/STORIES.md).
 | Levels | Volume and brightness sliders, and live info on change. | None |
 | Calendar | Next events, countdown, Join for Zoom, Meet and Teams. | Calendars |
 | Hello | Sample card proving extensibility. Debug builds only. | None |
+| Pilot | Addon, a mock: plays a request by voice, asks before it acts. Debug builds only. | None |
 
 Cards that need a permission start turned off, so nothing is asked for until you turn one on.
 Every card has an empty, loading, error and permission-denied state.
+
+## Addons
+
+- An addon is not installed by default. Until then it is only in Settings, with its download size.
+- Install downloads what it needs, gets it ready and turns the card on. It can be cancelled and tried again.
+- Uninstall removes only the addon's own files. Launching the app never starts a download.
+- Pilot asks before it adds to a cart, sends, buys or deletes. ⌃⌥P starts listening, and stops it at any time.
 
 ## File safety
 

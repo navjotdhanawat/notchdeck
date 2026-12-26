@@ -4,6 +4,11 @@
 | --- | --- | --- |
 | Deck | The open notch | panel, drawer, hub, shelf |
 | Card | One tool. It has a page, and may have a widget | module, plugin, droplet |
+| Addon | A card that has to be installed first, because it needs a large download | plugin, extension |
+| Install / Uninstall | Download what an addon needs, or remove that again | add, get, delete |
+| Pilot | The addon that does things on this Mac when asked by voice. A demo for now | agent, assistant, operator |
+| Request | What Pilot was asked to do | command, prompt |
+| Light | The glow around the closed notch while Pilot works | halo, animation |
 | Page | What the deck shows: Home, or one card | tab, screen |
 | Home | The first page, with several widgets side by side | dashboard |
 | Widget | A card's small version on Home | tile |

@@ -6,7 +6,7 @@ what its `Package.swift` lists.
 ```text
 App (executable, wiring only)
  ├─ Shell ───────── NotchShell      panels, geometry, open/close, deck view
- ├─ Features ────── FilesCard, ClipboardCard, MediaCard, LevelsCard, CalendarCard, HelloCard
+ ├─ Features ────── FilesCard, ClipboardCard, MediaCard, LevelsCard, CalendarCard, PilotCard, HelloCard
  ├─ Services ────── NotchServices   protocols + system implementations
  ├─ DesignSystem ── NotchDesign     colors, spacing, motion, shared views
  └─ Core ────────── NotchCore       NotchCard, CardRegistry, storage, permissions, logging
@@ -42,15 +42,31 @@ pill. Home belongs to the shell and holds only cards' widgets. Two optional abil
   returns its drop zones (id, title, detail, icon) and handles a drop on one. The shell
   asks "who takes files?", draws whatever zones it gets, and never names a card.
 
+## Addons
+
+`AddonCard` is a `NotchCard` with an install step: a download size, `isInstalled`, `install()` with progress, and
+`uninstall()`. The files on disk say whether it is installed, not a setting. Until then the registry leaves it out of
+`installedCards`, so it is only in Settings, under Addons, takes no shortcut and starts nothing. An install is a phase
+of the registry like starting, so Cancel, Try Again and late results work the same way. Launch never downloads.
+
+The code of an addon ships with the app. Only what is large is downloaded. A real Pilot should run its models in a
+process of its own: a crash there must not end the deck.
+
+## Light
+
+A card may ask for a `NotchLight`: an effect and a mood. The shell draws it in a window of its own under the deck, on
+the display where it began. That window lets every click through, which the deck's window cannot (DECISIONS 79, 86).
+
 ## CardRegistry
 
 Owns order, on/off and lifecycle. Each card has a phase:
 
 ```text
-off ──turn on──▶ starting ──▶ running
+off ──turn on──▶ (installing ──▶) starting ──▶ running
                     ├──▶ needsPermission ──Try Again──▶ starting
                     └──▶ failed(message) ──Try Again──▶ starting
 any phase ──turn off──▶ off   (stop() always runs)
+installing ──error──▶ failed(message)
 ```
 
 - Every card starts in its own task, so a slow or failing one never holds up the rest.

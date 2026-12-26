@@ -65,6 +65,7 @@ This app replaces the first NotchDeck, which only handled coding agents. No code
 | 14 | Addons | A card can be installed, cancelled, tried again and uninstalled. Nothing of it runs or shows before. | done |
 | 15 | Light | Four effects, chosen in Settings. Clicks go through, under 1% CPU. | done |
 | 16 | Pilot mock | A made-up request from listening to done, with a question before the cart. Debug builds only. | done |
+| 16b | Pet, a prototype | It peeks, listens and leaves. The owner says whether the movement is right, and it costs less. | doing |
 | 17 | Real Pilot | Models chosen, a process of its own, Microphone, Accessibility and Screen Recording. | todo |
 
 Before 17 is released: a Developer ID, or macOS asks for those three permissions again after every update. The README

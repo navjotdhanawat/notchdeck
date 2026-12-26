@@ -26,6 +26,11 @@ public nonisolated struct Motion: Sendable {
     /// How long the light around the notch takes to come, change and go, in seconds.
     public static let lightFade = 0.35
 
+    /// The pet behind the notch: coming out, slipping back in, and turning its eyes.
+    public static let petMoving = Spring(response: 0.48, dampingRatio: 0.5)
+    public static let petLeaving = Spring(response: 0.32, dampingRatio: 0.85)
+    public static let petLooking = Spring(response: 0.4, dampingRatio: 0.75)
+
     private static let fade = Animation.easeInOut(duration: 0.2)
 
     public var open: Animation { reduced ? Self.fade : .spring(Self.opening) }

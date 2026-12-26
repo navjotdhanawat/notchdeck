@@ -3,7 +3,7 @@ import NotchCore
 import NotchDesign
 import Observation
 
-/// The light a running card asks for, on the display where it began.
+/// The light and the pet a running card asks for, on the display where it began.
 ///
 /// It has a window of its own under the deck. The deck's window takes clicks wherever something is drawn, so a
 /// glow in it would block the menu bar. This one lets every click through.
@@ -11,6 +11,7 @@ import Observation
 final class NotchLighting {
     @ObservationIgnored private(set) var window: NSPanel?
     @ObservationIgnored private let view = LightView()
+    @ObservationIgnored let pet: PetStage
     @ObservationIgnored private let registry: CardRegistry
     @ObservationIgnored private let space: any WindowSpace
     @ObservationIgnored private var follower: Task<Void, Never>?
@@ -29,6 +30,7 @@ final class NotchLighting {
     init(registry: CardRegistry, space: any WindowSpace, current: @escaping () -> DeckController?) {
         self.registry = registry
         self.space = space
+        pet = PetStage(space: space)
         self.current = current
     }
 
@@ -36,7 +38,7 @@ final class NotchLighting {
 
     func start() {
         let changes = Observations { [weak self] in
-            (self?.registry.light, self?.deck?.model.look, self?.deck?.model.forceReduceMotion)
+            (self?.registry.light, self?.registry.pet, self?.deck?.model.look, self?.deck?.model.forceReduceMotion)
         }
         follower = Task { [weak self] in
             for await _ in changes { self?.update() }
@@ -46,6 +48,7 @@ final class NotchLighting {
     func stop() {
         follower?.cancel()
         hiding?.cancel()
+        pet.remove()
         view.show(nil, notch: .zero, shape: TrayShape(flare: 0, corner: 0), moves: false)
         window?.orderOut(nil)
         window = nil
@@ -65,16 +68,25 @@ final class NotchLighting {
     private func update() {
         guard follower != nil else { return }
         updates += 1
-        guard let light = registry.light else {
+        guard registry.light != nil || registry.pet != nil else {
             // Setting it always counts as a change, which would call this again without end.
             if deck != nil { deck = nil }
+            pet.show(nil, on: nil, moves: true)
             return show(nil, on: nil)
         }
         let on = deck ?? current()
         if deck !== on { deck = on }
         // The open deck says it all, and a glow behind it would only be in the way.
-        guard let on, on.panel.isVisible, !on.model.look.isLarge else { return show(nil, on: nil) }
-        show(light, on: on)
+        guard let on, on.panel.isVisible, !on.model.look.isLarge else {
+            pet.show(nil, on: nil, moves: true)
+            return show(nil, on: nil)
+        }
+        pet.show(registry.pet, on: on, moves: moves(on))
+        show(registry.light, on: on)
+    }
+
+    private func moves(_ deck: DeckController) -> Bool {
+        !(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || deck.model.forceReduceMotion)
     }
 
     private func show(_ light: NotchLight?, on deck: DeckController?) {
@@ -90,13 +102,15 @@ final class NotchLighting {
         }
         let look = deck.model.look
         let next = Shown(light: light, look: look, frame: Self.frame(of: light.effect, look: look, on: deck),
-                         moves: !(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || deck.model.forceReduceMotion))
+                         moves: moves(deck))
         guard next != shown else { return }
         shown = next
         hiding?.cancel()
-        let window = window ?? make()
+        let window = window ?? UnderlayPanel()
         self.window = window
-        window.level = NSWindow.Level(rawValue: deck.panel.level.rawValue - 1)
+        window.contentView = view
+        // The pet is between the two.
+        window.level = NSWindow.Level(rawValue: deck.panel.level.rawValue - 2)
         window.setFrame(next.frame, display: true)
         window.orderFrontRegardless()
         space.hold(window)
@@ -111,25 +125,23 @@ final class NotchLighting {
         let notch = deck.frame(for: look), room = DeckLayout.lightRoom
         return NSRect(x: notch.minX - room, y: notch.minY - room, width: notch.width + room * 2, height: notch.height + room)
     }
-
-    private func make() -> NSPanel {
-        let panel = LightPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.ignoresMouseEvents = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
-        panel.hidesOnDeactivate = false
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.isReleasedWhenClosed = false
-        panel.animationBehavior = .none
-        // The live info beside it says the same.
-        panel.setAccessibilityElement(false)
-        panel.contentView = view
-        return panel
-    }
 }
 
-private final class LightPanel: NSPanel {
+/// Lies under the deck and lets every click through.
+final class UnderlayPanel: NSPanel {
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        ignoresMouseEvents = true
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        hidesOnDeactivate = false
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+        // The live info beside it says the same.
+        setAccessibilityElement(false)
+    }
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
     /// AppKit would otherwise push it below the menu bar.

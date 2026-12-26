@@ -97,4 +97,26 @@ struct PilotCardTests {
         try await next.start()
         #expect(next.settingsData.effect == nil)
     }
+
+    @Test func settingsFromBeforeThePetKeepTheirLight() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(#"{"version":1,"payload":{"effect":"trace"}}"#.utf8).write(to: folder.appending(path: "pilot.json"))
+        let card = make()
+        try await card.start()
+        #expect(card.settingsData == PilotSettings(effect: .trace, showsPet: true))
+    }
+
+    @Test func thePetIsOutOnlyWhileThereIsARequest() async {
+        let card = make()
+        #expect(card.pet == nil)
+        card.begin(nil)
+        #expect(card.pet == .listen)
+        await until { card.stage == .working }
+        #expect(card.pet == .peek)
+        card.showPet(false)
+        #expect(card.pet == nil && card.light != nil)
+        card.stop()
+        try? FileManager.default.removeItem(at: folder)
+    }
 }

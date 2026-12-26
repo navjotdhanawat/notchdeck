@@ -9,6 +9,7 @@ import SwiftUI
 nonisolated struct PilotSettings: Codable, Equatable, Sendable {
     /// `nil` is no light.
     var effect: LightEffect? = .aurora
+    var showsPet = true
 }
 
 @Observable
@@ -50,7 +51,11 @@ public final class PilotCard: AddonCard {
         self.models = models
         self.pilot = pilot
         self.shows = shows
-        store = VersionedStore(name: "pilot", in: storage, version: 1)
+        store = VersionedStore(name: "pilot", in: storage, version: 2, migrations: [1: { old in
+            guard var settings = old as? [String: Any] else { throw CocoaError(.coderReadCorrupt) }
+            settings["showsPet"] = true
+            return settings
+        }])
     }
 
     // MARK: Install
@@ -146,14 +151,34 @@ public final class PilotCard: AddonCard {
 
     func choose(_ effect: LightEffect?) {
         settingsData.effect = effect
-        do { try store.save(settingsData) } catch {
-            Log.category("pilot").error("Unable to save the settings: \(error.localizedDescription, privacy: .public)")
-        }
+        save()
         previewing?.cancel()
         preview = effect
         previewing = Task { [weak self, shows] in
             try? await Task.sleep(for: shows)
             if !Task.isCancelled { self?.preview = nil }
+        }
+    }
+
+    func showPet(_ on: Bool) {
+        settingsData.showsPet = on
+        save()
+    }
+
+    /// Awake while there is a request. It listens to you, and only peeks while it works.
+    public var pet: PetPose? {
+        guard settingsData.showsPet else { return nil }
+        return switch stage {
+        case .listening, .asking: .listen
+        case .thinking, .working: .peek
+        case .finished where announces: .peek
+        case .idle, .finished: nil
+        }
+    }
+
+    private func save() {
+        do { try store.save(settingsData) } catch {
+            Log.category("pilot").error("Unable to save the settings: \(error.localizedDescription, privacy: .public)")
         }
     }
 

@@ -84,6 +84,8 @@ public final class CardRegistry {
     /// The light of the first running card that asks for one.
     public var light: NotchLight? { runningCards.lazy.compactMap(\.light).first }
 
+    public var pet: PetPose? { runningCards.lazy.compactMap(\.pet).first }
+
     /// The running card that takes dropped files, if there is one.
     public var fileReceiver: (any FileDropReceiving)? {
         runningCards.lazy.compactMap { $0 as? any FileDropReceiving }.first

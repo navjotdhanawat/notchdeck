@@ -114,6 +114,20 @@ Only while Pilot has a request, and gone 4 seconds after it is done. The open de
 
 Choosing an effect in Settings shows it on the real notch. Off leaves live info alone.
 
+## Pet, a prototype
+
+A drop of the notch's own black, with two eyes. It is Pilot's face, and never comes out by itself.
+
+| Pilot | The pet |
+| --- | --- |
+| Asleep | Away, and nothing of it runs |
+| Woken, or has a question | Peeks for a moment, then hangs 58 pt out and leans in |
+| Thinking, working | Only its eyes, 27 pt |
+| Done | Slips back in |
+
+Its eyes follow the pointer, and it blinks. Clicks go through it. With Reduce Motion it is there at once and holds
+still. It can be turned off without the light.
+
 ## Input
 
 | Action | Pointer | Keyboard |

@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import NotchCore
 import NotchServices
 import NotchShell
@@ -11,7 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settings: SettingsWindow?
     private let hotKeys = HotKeys()
     private var updater: Updater?
-    private var shortcuts: Task<Void, Never>?
+    private var shortcuts: Shortcuts?
+    private var registering: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if Checks.runIfAsked() { return }
@@ -27,56 +27,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         registry?.stopCards()
         shell?.stop()
-        shortcuts?.cancel()
+        registering?.cancel()
         hotKeys.unregisterAll()
     }
 
     private func start(storage: URL) {
         let registry = CardRegistry(cards: CardCatalog.cards(storage: storage), storedIn: storage)
-        let shell = DeckShell(registry: registry, showsOnExternalDisplays: ExternalDisplays.isOn)
+        let look = NotchLook(storedIn: storage), shortcuts = Shortcuts(registry: registry, storedIn: storage)
+        let shell = DeckShell(registry: registry, look: look, showsOnExternalDisplays: ExternalDisplays.isOn)
         let updater = Updater()
-        let commands = [AppCommand("Check for Updates…") { updater.check() }]
-        let settings = SettingsWindow(registry: registry, switches: [
-            SettingSwitch("Open at login", isOn: { LoginItem.isOn }, set: LoginItem.set),
-            SettingSwitch("Show on external displays", isOn: { ExternalDisplays.isOn }) { [weak shell] on in
+        let checkForUpdates = AppCommand("Check for Updates…") { updater.check() }
+        let settings = SettingsWindow(
+            registry: registry, shortcuts: shortcuts, look: look,
+            general: [SettingSwitch("Open at login", isOn: { LoginItem.isOn }, set: LoginItem.set)],
+            notch: [SettingSwitch("Show on external displays", detail: "Each display gets its own deck", isOn: { ExternalDisplays.isOn }) { [weak shell] on in
                 shell?.showsOnExternalDisplays = on
                 return ExternalDisplays.set(on)
-            },
-            SettingSwitch("Check for updates every day", isOn: { updater.checksDaily }, set: updater.setChecksDaily),
-        ], commands: commands)
+            }],
+            updates: UpdateSettings(
+                version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "", lastCheck: { updater.lastCheck },
+                daily: SettingSwitch("Check for updates every day", isOn: { updater.checksDaily }, set: updater.setChecksDaily), check: checkForUpdates))
         shell.openSettings = { settings.show($0) }
         self.registry = registry
         self.shell = shell
         self.settings = settings
         self.updater = updater
-        menu = StatusMenu(registry: registry, shell: shell, commands: commands)
+        self.shortcuts = shortcuts
+        menu = StatusMenu(registry: registry, shell: shell, commands: [checkForUpdates])
 
         registry.startCards()
         shell.start()
-        // An addon that is not installed takes no shortcut from other apps.
-        let installed = Observations { Set(registry.installedCards.map(\.id)) }
-        shortcuts = Task { [weak self] in
-            var known: Set<CardID>?
-            for await ids in installed where ids != known {
-                known = ids
-                self?.registerShortcuts()
+        let wanted = Observations { (shortcuts.active, shortcuts.isRecording, shortcuts.checks) }
+        registering = Task { [weak self] in
+            for await (active, isRecording, _) in wanted { self?.register(active, isRecording: isRecording) }
+        }
+    }
+
+    private func register(_ active: [Shortcuts.Active], isRecording: Bool) {
+        hotKeys.unregisterAll()
+        // While new keys are pressed the old answers stand.
+        guard !isRecording else { return }
+        var conflicts: [CardID: ShortcutConflict] = [:]
+        for item in active {
+            conflicts[item.id] = hotKeys.register(item.shortcut) { [weak shell] in
+                if item.id == Shortcuts.deck { shell?.toggle() } else { shell?.toggle(item.id) }
             }
         }
-    }
-
-    private func registerShortcuts() {
-        hotKeys.unregisterAll()
-        register(UInt32(kVK_ANSI_D), "the deck") { [weak shell] in shell?.toggle() }
-        for card in registry?.installedCards ?? [] {
-            guard let shortcut = card.shortcut else { continue }
-            let id = card.id
-            register(shortcut.keyCode, card.title) { [weak shell] in shell?.toggle(id) }
-        }
-    }
-
-    private func register(_ keyCode: UInt32, _ name: String, action: @escaping () -> Void) {
-        if !hotKeys.register(keyCode: keyCode, action: action) {
-            Log.category("app").error("Another app owns the shortcut for \(name, privacy: .public).")
-        }
+        shortcuts?.conflicts = conflicts
     }
 }

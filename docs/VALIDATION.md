@@ -126,6 +126,18 @@ running, settings unchanged. From 1.1.1 it has not been tried.
 | Whether the movement feels right | pass, the owner on 2026-12-26 |
 | Battery and GPU use, a second display | todo |
 
+## Settings with a sidebar
+
+| Check | Result |
+| --- | --- |
+| Unit tests | pass, 196 tests |
+| Self-test of the release build | 117 of 122 checks pass, with the screen locked. The other 5 need the keyboard or a real click. The version before fails the same 5 when locked. todo: again with the screen unlocked |
+| `--settings`: every page and state in light and dark | pass, 4 checks, with pictures that were looked at next to the mockups |
+| A shortcut that macOS uses, or an app that asked for it alone, is found | pass in a unit test and between two programs. An app that asked the usual way cannot be found |
+| `--pilot` and `--pet` | todo with the screen unlocked: the checks that compare pictures of the screen cannot run when it is locked. The rest pass |
+| New pictures of Pilot in the deck, its icon changed | todo |
+| A shortcut with a real keyboard, dragging in All Cards, VoiceOver, keyboard only, Increase Contrast | todo |
+
 ## G. Needs a person or a device
 
 Real hover, swipes and Finder drags. Permission prompts with real Music, calendars and clipboard.

@@ -12,7 +12,7 @@ struct PilotCardTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "pilot-\(UUID().uuidString)")
 
     private func make(seconds: Double = 0.05) -> PilotCard {
-        PilotCard(storage: folder, models: SimulatedModels(folder: folder.appending(path: "Pilot"), seconds: seconds),
+        PilotCard(models: SimulatedModels(folder: folder.appending(path: "Pilot"), seconds: seconds),
                   pilot: SimulatedPilot(pace: 0.01), shows: .milliseconds(150))
     }
     private func names() -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted() }
@@ -45,17 +45,17 @@ struct PilotCardTests {
     @Test func asksBeforeItAddsToTheCart() async {
         let card = make()
         #expect(card.shortcutPressed())
-        #expect(card.stage == .listening && card.light == NotchLight(.aurora, .listening))
+        #expect(card.stage == .listening && card.light == .listening)
         await until { if case .asking = card.stage { true } else { false } }
         guard case .asking = card.stage else { Issue.record("it never asked"); return }
         #expect(card.steps.count == 3 && !card.steps.contains("Add it to the cart"))
-        #expect(card.light?.mood == .asking && card.live?.opensPage == true && card.live?.style == .below)
+        #expect(card.light == .asking && card.live?.opensPage == true && card.live?.style == .below)
         await until { card.live?.style == .beside }
         #expect(card.live?.style == .beside, "the row leaves, the question stays")
         card.answer(true)
         await until { card.stage == .finished("Done.") }
         #expect(card.stage == .finished("Done.") && card.steps.last == "Add it to the cart")
-        #expect(card.light?.mood == .done)
+        #expect(card.light == .done)
         await until { card.light == nil }
         #expect(card.light == nil && card.live == nil, "nothing glows once it is over")
     }
@@ -81,32 +81,6 @@ struct PilotCardTests {
         }
     }
 
-    @Test func theChosenLightIsShownAndKept() async throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let card = make()
-        try await card.start()
-        card.choose(.ripple)
-        #expect(card.light == NotchLight(.ripple, .listening))
-        await until { card.light == nil }
-        #expect(card.light == nil)
-        card.choose(nil)
-        card.begin(nil)
-        #expect(card.light == nil && card.live != nil, "without light the notch still says it")
-        card.stop()
-        let next = make()
-        try await next.start()
-        #expect(next.settingsData.effect == nil)
-    }
-
-    @Test func settingsFromBeforeThePetKeepTheirLight() async throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Data(#"{"version":1,"payload":{"effect":"trace"}}"#.utf8).write(to: folder.appending(path: "pilot.json"))
-        let card = make()
-        try await card.start()
-        #expect(card.settingsData == PilotSettings(effect: .trace, showsPet: true))
-    }
-
     @Test func thePetIsOutOnlyWhileThereIsARequest() async {
         let card = make()
         #expect(card.pet == nil)
@@ -114,10 +88,8 @@ struct PilotCardTests {
         #expect(card.pet == .listen)
         await until { card.stage == .working }
         #expect(card.pet == .peek)
-        card.showPet(false)
-        #expect(card.pet == nil && card.light != nil)
         card.stop()
-        try? FileManager.default.removeItem(at: folder)
+        #expect(card.pet == nil)
     }
 
     @Test func thePetRestsWhileNothingChanges() async {
@@ -126,7 +98,7 @@ struct PilotCardTests {
         await until { if case .asking = card.stage { true } else { false } }
         #expect(card.pet == .listen)
         await until { card.pet == nil }
-        #expect(card.pet == nil && card.light?.mood == .asking && card.live != nil, "the question itself stays")
+        #expect(card.pet == nil && card.light == .asking && card.live != nil, "the question itself stays")
         card.answer(true)
         #expect(card.pet == .peek, "the next change brings it back")
         await until { card.pet == .cheer }

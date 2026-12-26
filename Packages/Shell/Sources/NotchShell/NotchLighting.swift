@@ -13,6 +13,7 @@ final class NotchLighting {
     @ObservationIgnored private let view = LightView()
     @ObservationIgnored let pet: PetStage
     @ObservationIgnored private let registry: CardRegistry
+    @ObservationIgnored private let chosen: NotchLook
     @ObservationIgnored private let space: any WindowSpace
     @ObservationIgnored private var follower: Task<Void, Never>?
     @ObservationIgnored private var hiding: Task<Void, Never>?
@@ -27,18 +28,22 @@ final class NotchLighting {
         let moves: Bool
     }
 
-    init(registry: CardRegistry, space: any WindowSpace, current: @escaping () -> DeckController?) {
+    init(registry: CardRegistry, look: NotchLook = NotchLook(), space: any WindowSpace, current: @escaping () -> DeckController?) {
         self.registry = registry
+        chosen = look
         self.space = space
         pet = PetStage(space: space)
         self.current = current
     }
 
     var light: NotchLight? { view.light }
+    /// What a card says, drawn the way the owner wants it.
+    private var wantedLight: NotchLight? { chosen.light(for: registry.light) }
+    private var wantedPet: PetPose? { chosen.choice.showsPet ? registry.pet : nil }
 
     func start() {
         let changes = Observations { [weak self] in
-            (self?.registry.light, self?.registry.pet, self?.deck?.model.look, self?.deck?.model.forceReduceMotion)
+            (self?.wantedLight, self?.wantedPet, self?.deck?.model.look, self?.deck?.model.forceReduceMotion)
         }
         follower = Task { [weak self] in
             for await _ in changes { self?.update() }
@@ -68,7 +73,7 @@ final class NotchLighting {
     private func update() {
         guard follower != nil else { return }
         updates += 1
-        guard registry.light != nil || registry.pet != nil else {
+        guard wantedLight != nil || wantedPet != nil else {
             // Setting it always counts as a change, which would call this again without end.
             if deck != nil { deck = nil }
             pet.show(nil, on: nil, moves: true)
@@ -81,8 +86,8 @@ final class NotchLighting {
             pet.show(nil, on: nil, moves: true)
             return show(nil, on: nil)
         }
-        pet.show(registry.pet, on: on, moves: moves(on))
-        show(registry.light, on: on)
+        pet.show(wantedPet, on: on, moves: moves(on))
+        show(wantedLight, on: on)
     }
 
     private func moves(_ deck: DeckController) -> Bool {

@@ -16,6 +16,7 @@ final class Updater: NSObject, SPUStandardUserDriverDelegate {
         sparkle.updater.automaticallyChecksForUpdates = on
         return on
     }
+    var lastCheck: Date? { sparkle.updater.lastUpdateCheckDate }
     /// What the daily check does.
     func checkQuietly() { sparkle.updater.checkForUpdatesInBackground() }
     func check() {

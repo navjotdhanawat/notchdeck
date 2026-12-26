@@ -13,7 +13,7 @@ public final class AgentsCard: NotchCard {
     public let icon = "terminal.fill"
     public let accent = Accent.green.color
     /// Control-Option-A
-    public let shortcut: CardShortcut? = CardShortcut(keyCode: 0, label: "⌃⌥A")
+    public let shortcut: CardShortcut? = CardShortcut(keyCode: 0, key: "A")
     /// On Home only while an agent runs.
     public var widgetWidth: WidgetWidth? { board.sessions.isEmpty ? nil : .fixed(208) }
     public var pageSize: CGSize { CGSize(width: 640, height: change != nil || current != nil ? 280 : 216) }

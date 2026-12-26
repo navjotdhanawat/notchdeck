@@ -21,6 +21,17 @@ behavior is checked story by story in [docs/STORIES.md](docs/STORIES.md).
 - A switch in Settings leaves external displays without a deck. It is on at first. Without a built-in
   display in use, as with the lid closed, the main display keeps its deck.
 
+## Settings
+
+- A window with a sidebar: General, Notch, All Cards, then a page for every card and every addon.
+- All Cards turns cards on and off and changes their order. Each card's own page has its switch too.
+- A card's page shows its shortcut, its options, and what it needs from macOS before you turn it on.
+- The sidebar says which card is off, being installed or needs you.
+- Every shortcut can be changed. Settings warns when macOS uses the same keys, or an app that
+  keeps them for itself. Other apps cannot be found: macOS does not tell.
+- The light and the pet are chosen once, on the Notch page, for every addon. They show there once an addon is installed.
+- Agents shows the lines it changes in a sheet before it connects.
+
 ## Cards, version 1
 
 | Card | Does | Permission |

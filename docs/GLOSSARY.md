@@ -8,9 +8,11 @@
 | Install / Uninstall | Download what an addon needs, or remove that again | add, get, delete |
 | Pilot | The addon that does things on this Mac when asked by voice. A demo for now | agent, assistant, operator |
 | Request | What Pilot was asked to do | command, prompt |
-| Light | The glow around the closed notch while Pilot works | halo, animation |
+| Light | The glow around the closed notch while an addon works | halo, animation |
 | Pet | The drop of ink that comes out from behind the notch while Pilot is awake | mascot, avatar, buddy |
-| Page | What the deck shows: Home, or one card | tab, screen |
+| Shortcut | Keys that work in every app, for the deck or one card | hotkey, key binding |
+| All Cards | The page of Settings with every switch and the order | card list, manager |
+| Page | What the deck shows: Home, or one card. In Settings, what the sidebar opens | tab, screen |
 | Home | The first page, with several widgets side by side | dashboard |
 | Widget | A card's small version on Home | tile |
 | Page pill | The small bar under the deck that moves between pages and holds the gear for Settings | dock, tab bar |

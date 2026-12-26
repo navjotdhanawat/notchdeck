@@ -223,3 +223,16 @@ Newest last. Evidence is in [docs/research/platform.md](docs/research/platform.m
 90. **The pet rests while nothing changes.** Four seconds after a change it goes back in, and the next change brings it
     out. Drawing fewer frames would make it stutter and still cost something. The light and live info stay, so nothing
     is missed. Only listening keeps it out, because then it is what you talk to.
+91. **Settings has a sidebar with a page per card.** One long page had to be scrolled past every card to reach the last,
+    and each addon would make it longer. All Cards keeps what the long page was good at: every switch in one place.
+    Settings opens where it was left, as Apple advises, and from the gear at the card in front.
+92. **A card says the mood, the owner chooses the light.** The effect and the pet were Pilot's own settings, so every new
+    addon would have brought its own copy. What was chosen in Pilot's debug builds is not carried over: it was never
+    released, and Core would have had to know Pilot's file.
+93. **Settings warns about a taken shortcut only when macOS says so.** Two apps may register the same keys, and both are told
+    it worked, so the old log line about it could never appear. Asking for the keys exclusively is refused only when the
+    other app asked that way too, which few do. Tested between two programs. macOS does list its own shortcuts. So a
+    missing warning proves nothing, and the way out is to change the shortcut.
+94. **A shortcut needs two of ⌃ ⌥ ⌘.** With one, ⌘C or é would stop working in every app.
+95. **A failed download starts over.** The mockup promised to go on from where it stopped. An addon leaves nothing behind
+    when it fails, so Settings says that instead. Going on belongs to the real Pilot, where 4 GB matters.

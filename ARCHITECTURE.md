@@ -54,12 +54,24 @@ process of its own: a crash there must not end the deck.
 
 ## Light
 
-A card may ask for a `NotchLight`: an effect and a mood. The shell draws it in a window of its own under the deck, on
+A card may ask for light with a `LightMood`: what is going on. `NotchLook` holds which effect the owner wants and whether
+the pet shows, for all cards, in `look.json`. The shell puts the two together as a `NotchLight` and draws it in a window of its own under the deck, on
 the display where it began. That window lets every click through, which the deck's window cannot (DECISIONS 79, 86).
 
 The pet is asked for the same way, with a `PetPose`. RealityKit draws it in a third window, between the light and the
 deck, so the deck hides what has not come out. `PetMotion` holds all movement and draws nothing. The window and the 3D
 scene exist only while the pet is out.
+
+## Shortcuts
+
+A card says which shortcut it comes with. `Shortcuts` in Core holds what the owner changed, in `shortcuts.json`, and lists
+the ones to listen for. The app registers those with `HotKeys` and writes back who else uses them, as far as macOS tells (DECISIONS 93). While the owner
+presses new keys none are registered, or the old shortcut would open the deck.
+
+## Settings
+
+The shell draws a page for every card from what the card says about itself, and never names one. `settings()` gives
+the sections below the shortcut, and only while the card runs, because its data is read in `start()`.
 
 ## CardRegistry
 

@@ -57,6 +57,19 @@ public nonisolated enum Palette {
     public static var well: Color { ink.color.opacity(wellOpacity) }
     public static var wellStrong: Color { ink.color.opacity(wellStrongOpacity) }
 
+    /// The small pictures in Settings: a display in the evening.
+    public static let displayTop = Swatch(0x2B3350)
+    public static let displayBottom = Swatch(0x55506F)
+    /// The tile of a page in Settings that is no card.
+    public static let plainTile = Swatch(0xA6A8AE)
+
+    /// A warning in an ordinary window. Deep in light mode and bright in dark mode, so it stands out in both.
+    public static let cautionOnLight = Swatch(0xB45309)
+    public static let cautionOnDark = Accent.amber
+    @MainActor public static let caution = Color(nsColor: NSColor(name: nil) {
+        NSColor(($0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? cautionOnDark : cautionOnLight).color)
+    })
+
     /// How black the glass stays wherever text can sit, so any wallpaper is fine behind it.
     public static let glassFloor = 0.92
     /// The clearer last few points along the bottom edge. No text goes there.

@@ -12,8 +12,9 @@ public final class DeckShell {
     private var isRunning = false
 
     private let registry: CardRegistry
+    private let look: NotchLook
     private let space: any WindowSpace
-    private lazy var lighting = NotchLighting(registry: registry, space: space) { [weak self] in self?.currentDeck }
+    private lazy var lighting = NotchLighting(registry: registry, look: look, space: space) { [weak self] in self?.currentDeck }
     /// The light's window and what it shows, for the self-test.
     public var lightWindow: NSWindow? { lighting.window.flatMap { $0.isVisible ? $0 : nil } }
     public var light: NotchLight? { lighting.light }
@@ -23,10 +24,11 @@ public final class DeckShell {
     /// The self-test turns `followsPointer` off, so whoever uses the Mac meanwhile does not disturb it.
     private let followsPointer: Bool
 
-    public init(registry: CardRegistry, showsOnExternalDisplays: Bool = true, followsPointer: Bool = true,
+    public init(registry: CardRegistry, look: NotchLook = NotchLook(), showsOnExternalDisplays: Bool = true, followsPointer: Bool = true,
                 space: any WindowSpace = SystemWindowSpace()) {
         self.showsOnExternalDisplays = showsOnExternalDisplays
         self.registry = registry
+        self.look = look
         self.space = space
         self.followsPointer = followsPointer
     }

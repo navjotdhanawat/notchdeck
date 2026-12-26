@@ -7,6 +7,12 @@ struct PaletteTests {
         #expect(abs(Swatch(0x777777).contrast(with: Swatch(0x777777)) - 1) < 0.01)
     }
 
+    /// A sign needs 3:1. The sidebar is gray, the pages are nearly white or nearly black.
+    @Test func aWarningIsSeenInSettings() {
+        for base in [Swatch(0xFFFFFF), Swatch(0xE6E6E6)] { #expect(Palette.cautionOnLight.contrast(with: base) >= 3) }
+        for base in [Swatch(0x1E1E1E), Swatch(0x3A3A3A)] { #expect(Palette.cautionOnDark.contrast(with: base) >= 3) }
+    }
+
     /// The worst case: pure white wallpaper behind the glass, then a well on top of it.
     @Test func textIsReadableOnAnyWallpaper() {
         let glass = Swatch(0xFFFFFF).mixed(with: Palette.deck, amount: Palette.glassFloor)

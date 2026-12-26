@@ -11,7 +11,7 @@ final class StubCard: FileDropReceiving {
     let icon = "circle.fill"
     let accent = Accent.stone.color
     var live: LiveInfo?
-    var light: NotchLight?
+    var light: LightMood?
     var pet: PetPose?
     var dropped: [(zone: String, count: Int)] = []
     var appearances: [Bool] = []

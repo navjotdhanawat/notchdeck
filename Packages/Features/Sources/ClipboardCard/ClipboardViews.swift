@@ -180,26 +180,56 @@ struct ClipboardStrip: View {
 struct ClipboardSettings: View {
     let card: ClipboardCard
     @State private var choosing = false
+    @State private var removed: (app: SourceApp, index: Int)?
 
     var body: some View {
-        LabeledContent {
+        Section {
+            ForEach(Array(card.excluded.enumerated()), id: \.element.bundleID) { index, app in
+                // Where the app was, so it is seen in a long list.
+                if removed?.index == index { undo }
+                HStack(spacing: Space.sm) {
+                    Image(nsImage: Self.icon(app)).resizable().frame(width: 20, height: 20).accessibilityHidden(true)
+                    Text(app.name)
+                    Spacer()
+                    Button("Remove") {
+                        removed = (app, index)
+                        card.include(app)
+                    }
+                    .accessibilityLabel("Remove \(app.name)")
+                    .help("Record copies from \(app.name) again")
+                }
+            }
+            if let removed, removed.index >= card.excluded.count { undo }
             Button("Add App…") { choosing = true }
-        } label: {
-            Text("Never record")
+        } header: { Text("Never record") } footer: {
             Text("Copies made while these apps are in front are not read. Anything marked as a password is skipped too.")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.application]) { result in
             guard let url = try? result.get(), let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { return }
             card.exclude(SourceApp(bundleID: id, name: url.deletingPathExtension().lastPathComponent))
+            removed = nil
         }
         .fileDialogDefaultDirectory(URL(filePath: "/Applications"))
-        ForEach(card.excluded, id: \.bundleID) { app in
-            LabeledContent(app.name) {
-                Button("Remove", systemImage: "minus.circle") { card.include(app) }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .help("Record copies from \(app.name) again")
+    }
+
+    @ViewBuilder private var undo: some View {
+        if let removed {
+            HStack {
+                Text("Copies from \(removed.app.name) are recorded again.").foregroundStyle(.secondary)
+                Spacer()
+                Button("Undo") {
+                    card.exclude(removed.app, at: removed.index)
+                    self.removed = nil
+                }
             }
         }
+    }
+
+    /// An app on the list may not be on this Mac.
+    private static func icon(_ app: SourceApp) -> NSImage {
+        let workspace = NSWorkspace.shared
+        return workspace.urlForApplication(withBundleIdentifier: app.bundleID).map { workspace.icon(forFile: $0.path) } ?? workspace.icon(for: .applicationBundle)
     }
 }

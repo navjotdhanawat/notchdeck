@@ -12,7 +12,7 @@ import Testing
     let accent = Color.red
     var widgetWidth: WidgetWidth?
     var live: LiveInfo?
-    var light: NotchLight?
+    var light: LightMood?
     let asks: Bool
     var closes = 0
     init(_ id: CardID, widget: WidgetWidth? = nil, asks: Bool = false) {
@@ -72,7 +72,7 @@ struct LightingTests {
         defer { lighting.stop() }
         try? await Task.sleep(for: .milliseconds(50))
         #expect(lighting.updates <= 2)
-        card.light = NotchLight(.aurora, .working)
+        card.light = .working
         try? await Task.sleep(for: .milliseconds(50))
         card.light = nil
         try? await Task.sleep(for: .milliseconds(50))

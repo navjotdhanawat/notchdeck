@@ -241,10 +241,10 @@ struct CalendarSettings: View {
     let card: CalendarCard
 
     var body: some View {
-        ForEach(card.calendars) { info in
+        Section("Show events from") { ForEach(card.calendars) { info in
             Toggle(isOn: Binding { !card.hidden.contains(info.id) } set: { card.setShown($0, info) }) {
                 Label { Text(info.title) } icon: { Image(systemName: "circle.fill").foregroundStyle(info.color.color) }
             }
-        }
+        } }
     }
 }

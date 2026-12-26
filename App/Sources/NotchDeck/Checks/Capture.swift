@@ -2,6 +2,16 @@ import AppKit
 import NotchDesign
 import SwiftUI
 
+extension NSWindow {
+    /// A click that only this window hears about.
+    func click(at x: CGFloat, fromTop y: CGFloat) {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: frame.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { sendEvent(event) }
+        }
+    }
+}
+
 enum Capture {
     /// Saves one of this app's own windows as a PNG. Returns how it was captured.
     @discardableResult

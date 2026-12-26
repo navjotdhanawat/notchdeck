@@ -27,7 +27,7 @@ public nonisolated enum PetPose: CaseIterable, Sendable {
     case nod
 }
 
-/// Light around the closed notch, for a card that works while the owner looks elsewhere.
+/// Light around the closed notch: how the owner wants it, and what a card says with it.
 public nonisolated struct NotchLight: Equatable, Sendable {
     public let effect: LightEffect
     public let mood: LightMood

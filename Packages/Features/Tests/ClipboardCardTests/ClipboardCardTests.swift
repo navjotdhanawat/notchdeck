@@ -155,6 +155,15 @@ final class ClipboardCardTests {
         card.stop()
     }
 
+    @Test func anAppThatWasRemovedGoesBackToItsPlace() async throws {
+        let card = try await makeCard(), before = card.excluded
+        card.include(before[1])
+        #expect(!card.excluded.contains(before[1]))
+        card.exclude(before[1], at: 1)
+        #expect(card.excluded == before)
+        card.stop()
+    }
+
     @Test func survivesARestartPrivately() async throws {
         let card = try await makeCard()
         board.copy(.text("a")); card.look()

@@ -23,6 +23,9 @@ public nonisolated struct Motion: Sendable {
     public var openDuration: Duration { reduced ? .milliseconds(380) : .milliseconds(700) }
     static let clearing = Animation.easeOut(duration: 0.25)
 
+    /// How long the light around the notch takes to come, change and go, in seconds.
+    public static let lightFade = 0.35
+
     private static let fade = Animation.easeInOut(duration: 0.2)
 
     public var open: Animation { reduced ? Self.fade : .spring(Self.opening) }

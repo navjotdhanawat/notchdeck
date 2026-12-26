@@ -13,6 +13,10 @@ public final class DeckShell {
 
     private let registry: CardRegistry
     private let space: any WindowSpace
+    private lazy var lighting = NotchLighting(registry: registry, space: space) { [weak self] in self?.currentDeck }
+    /// The light's window and what it shows, for the self-test.
+    public var lightWindow: NSWindow? { lighting.window.flatMap { $0.isVisible ? $0 : nil } }
+    public var light: NotchLight? { lighting.light }
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
 
     /// The self-test turns `followsPointer` off, so whoever uses the Mac meanwhile does not disturb it.
@@ -28,6 +32,7 @@ public final class DeckShell {
 
     public func start() {
         isRunning = true
+        lighting.start()
         rebuild()
         let workspace = NSWorkspace.shared.notificationCenter
         observe(.default, NSApplication.didChangeScreenParametersNotification) { $0.rebuild() }
@@ -43,6 +48,7 @@ public final class DeckShell {
 
     public func stop() {
         isRunning = false
+        lighting.stop()
         for (center, observer) in observers { center.removeObserver(observer) }
         observers = []
         for deck in decks { deck.remove() }
@@ -103,6 +109,7 @@ public final class DeckShell {
     /// A real notch is always there. A drawn one would lie over a film, so it hides.
     private func hideDrawnNotchesInFullScreen() {
         let drawn = decks.filter { !$0.model.geometry.hasNotch }
+        defer { lighting.decksChanged(decks) }
         guard !drawn.isEmpty else { return }
         let windows = FullScreen.windowFrames()
         for deck in drawn {

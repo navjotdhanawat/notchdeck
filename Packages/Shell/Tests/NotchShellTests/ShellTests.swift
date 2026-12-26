@@ -12,6 +12,7 @@ import Testing
     let accent = Color.red
     var widgetWidth: WidgetWidth?
     var live: LiveInfo?
+    var light: NotchLight?
     let asks: Bool
     var closes = 0
     init(_ id: CardID, widget: WidgetWidth? = nil, asks: Bool = false) {
@@ -58,6 +59,24 @@ struct WindowSpaceTests {
         let panel = DeckPanel()
         #expect(!SystemWindowSpace(framework: "/nothing/here").hold(panel))
         #expect(panel.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]))
+    }
+}
+
+struct LightingTests {
+    private struct NoSpace: WindowSpace { func hold(_ window: NSWindow) -> Bool { false } }
+
+    @Test func restsWhileNothingChanges() async {
+        let card = StubCard("a")
+        let lighting = NotchLighting(registry: await running([card]), space: NoSpace()) { nil }
+        lighting.start()
+        defer { lighting.stop() }
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(lighting.updates <= 2)
+        card.light = NotchLight(.aurora, .working)
+        try? await Task.sleep(for: .milliseconds(50))
+        card.light = nil
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(lighting.updates <= 8 && lighting.light == nil)
     }
 }
 

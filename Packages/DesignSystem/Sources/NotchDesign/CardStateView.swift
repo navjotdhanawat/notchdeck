@@ -6,12 +6,15 @@ public struct CardMessage {
     public let title: String
     public let detail: String
     public let action: String?
+    /// For a button that is not what most people want, like Cancel.
+    public let isQuiet: Bool
 
-    public init(icon: String, title: String, detail: String, action: String? = nil) {
+    public init(icon: String, title: String, detail: String, action: String? = nil, isQuiet: Bool = false) {
         self.icon = icon
         self.title = title
         self.detail = detail
         self.action = action
+        self.isQuiet = isQuiet
     }
 }
 
@@ -47,7 +50,7 @@ public struct CardStateView: View {
             Spacer(minLength: Space.sm)
             if let action = message.action {
                 Button(action, action: perform)
-                    .buttonStyle(PillButtonStyle())
+                    .buttonStyle(PillButtonStyle(prominent: !message.isQuiet))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

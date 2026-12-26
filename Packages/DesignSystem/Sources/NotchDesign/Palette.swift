@@ -72,6 +72,7 @@ public nonisolated enum Accent {
     public static let lilac = Swatch(0xB9A3F5)
     public static let stone = Swatch(0xB9B1A4)
     public static let green = Swatch(0x7FD694)
+    public static let rose = Swatch(0xF58FC0)
 
-    public static let all = [amber, teal, coral, blue, lilac, stone, green]
+    public static let all = [amber, teal, coral, blue, lilac, stone, green, rose]
 }

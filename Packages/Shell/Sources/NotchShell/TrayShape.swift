@@ -11,6 +11,13 @@ nonisolated struct TrayShape: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
+        var path = edge(in: rect)
+        path.closeSubpath()
+        return path
+    }
+
+    /// Without the line along the top of the display.
+    func edge(in rect: CGRect) -> Path {
         let left = rect.minX + flare, right = rect.maxX - flare
         let radius = min(corner, rect.height / 2)
         var path = Path()
@@ -20,7 +27,6 @@ nonisolated struct TrayShape: Shape {
         path.addArc(tangent1End: CGPoint(x: right, y: rect.maxY), tangent2End: CGPoint(x: right, y: rect.minY), radius: radius)
         path.addLine(to: CGPoint(x: right, y: rect.minY + flare))
         path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY), control: CGPoint(x: right, y: rect.minY))
-        path.closeSubpath()
         return path
     }
 }

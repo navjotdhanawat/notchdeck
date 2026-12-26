@@ -222,7 +222,7 @@ struct CardPage: View {
                 .accessibilityLabel("Loading \(card.title)")
         case .installing(let progress):
             VStack(spacing: Space.xs) {
-                CardStateView(CardMessage(icon: card.icon, title: "Installing \(card.title)", detail: progress.step, action: "Cancel"),
+                CardStateView(CardMessage(icon: card.icon, title: "Installing \(card.title)", detail: progress.step, action: "Cancel", isQuiet: true),
                               accent: card.accent) { model.registry.turnOff(card.id) }
                 ProgressLine(progress.fraction, label: "Installing \(card.title)")
             }

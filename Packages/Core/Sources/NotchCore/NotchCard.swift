@@ -97,6 +97,8 @@ public nonisolated struct CardShortcut: Equatable, Sendable {
     var badge: Int { get }
     var live: LiveInfo? { get }
     var shortcut: CardShortcut? { get }
+    /// Its shortcut was pressed while it runs. Return true when that did the job, and the deck stays as it is.
+    func shortcutPressed() -> Bool
     /// The page came forward. `byShortcut` means the keyboard is on this card.
     func pageAppeared(byShortcut: Bool)
     /// The deck closed. A good time to drop searches and undo.
@@ -114,6 +116,7 @@ public extension NotchCard {
     var badge: Int { 0 }
     var live: LiveInfo? { nil }
     var shortcut: CardShortcut? { nil }
+    func shortcutPressed() -> Bool { false }
     func pageAppeared(byShortcut: Bool) {}
     func deckClosed() {}
     func compact(_ slot: CompactSlot) -> EmptyView { EmptyView() }

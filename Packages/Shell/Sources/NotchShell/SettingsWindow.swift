@@ -28,7 +28,7 @@ private struct SwitchRow: View {
 /// Where Settings should scroll to.
 @Observable
 final class SettingsPlace {
-    enum Spot: Hashable { case top, cards, card(CardID) }
+    enum Spot: Hashable { case top, cards, addons, card(CardID) }
     /// Counts up, so asking for the same spot twice scrolls there twice.
     private(set) var asked = 0
     private(set) var spot = Spot.top
@@ -69,13 +69,13 @@ public struct SettingsView: View {
             }
             Section {
                 List {
-                    ForEach(registry.cards, id: \.id) { card in CardRow(registry: registry, card: card) }
+                    ForEach(registry.installedCards, id: \.id) { card in CardRow(registry: registry, card: card) }
                         .onMove { from, to in
                             guard let index = from.first else { return }
-                            registry.move(registry.cards[index].id, to: to > index ? to - 1 : to)
+                            registry.move(registry.installedCards[index].id, to: to > index ? to - 1 : to)
                         }
                 }
-                .frame(height: CGFloat(registry.cards.count) * 52)
+                .frame(height: CGFloat(registry.installedCards.count) * 52)
                 .scrollDisabled(true)
             } header: {
                 Text("Cards").id(SettingsPlace.Spot.cards)
@@ -83,6 +83,17 @@ public struct SettingsView: View {
                 Text("Drag to change the order. A card that is off runs nothing.")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if !registry.addons.isEmpty {
+                Section {
+                    ForEach(registry.addons, id: \.id) { addon in AddonRow(registry: registry, addon: addon) }
+                } header: {
+                    Text("Addons").id(SettingsPlace.Spot.addons)
+                } footer: {
+                    Text("An addon downloads what it needs when you install it. Uninstall removes that again.")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             ForEach(registry.runningCards.filter { CardPart.hasSettings($0) }, id: \.id) { card in
                 Section { CardPart.settings(card) } header: { Text(card.title).id(SettingsPlace.Spot.card(card.id)) }
@@ -123,21 +134,65 @@ private struct CardRow: View {
         .frame(height: 40)
         .contextMenu {
             Button("Move Up") { move(-1) }.disabled(index == 0)
-            Button("Move Down") { move(1) }.disabled(index == registry.cards.count - 1)
+            Button("Move Down") { move(1) }.disabled(index == registry.installedCards.count - 1)
         }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Move Up") { move(-1) }
         .accessibilityAction(named: "Move Down") { move(1) }
     }
 
-    private var index: Int { registry.cards.firstIndex { $0.id == card.id } ?? 0 }
+    private var index: Int { registry.installedCards.firstIndex { $0.id == card.id } ?? 0 }
     private func move(_ delta: Int) { registry.move(card.id, to: index + delta) }
 
     private func detail(_ phase: CardPhase) -> String {
         switch phase {
         case .needsPermission(let need): "Needs access to \(need.name)"
         case .failed(let reason): reason
-        case .off, .starting, .running: card.summary
+        case .off, .installing, .starting, .running: card.summary
+        }
+    }
+}
+
+/// Install, how far it is, or Uninstall. Whether the card is on is in the list above.
+private struct AddonRow: View {
+    let registry: CardRegistry
+    let addon: any AddonCard
+    @State private var asksToUninstall = false
+
+    var body: some View {
+        let phase = registry.phase(of: addon.id), installed = registry.isInstalled(addon.id)
+        HStack(spacing: Space.md) {
+            Image(systemName: addon.icon).foregroundStyle(.secondary).frame(width: 20).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(addon.title)
+                Text(detail(phase, installed)).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                if case .installing(let progress) = phase {
+                    ProgressView(value: progress.fraction).accessibilityLabel("Installing \(addon.title)")
+                }
+            }
+            Spacer()
+            if installed {
+                Button("Uninstall…") { asksToUninstall = true }
+            } else if phase == .off {
+                Button("Install") { registry.turnOn(addon.id) }
+            } else {
+                if case .failed = phase { Button("Try Again") { registry.retry(addon.id) } }
+                Button("Cancel") { registry.turnOff(addon.id) }
+            }
+        }
+        .confirmationDialog("Uninstall \(addon.title)?", isPresented: $asksToUninstall) {
+            Button("Uninstall", role: .destructive) { registry.uninstall(addon.id) }
+        } message: {
+            Text("This removes its download. You can install it again.")
+        }
+    }
+
+    private func detail(_ phase: CardPhase, _ installed: Bool) -> String {
+        switch phase {
+        case .installing(let progress): progress.step
+        case .failed(let reason): reason
+        case .off, .starting, .running, .needsPermission:
+            installed ? "Installed" : "\(addon.summary) \(addon.downloadSize.formatted(.byteCount(style: .file))) download."
         }
     }
 }
@@ -167,7 +222,7 @@ public final class SettingsWindow {
     public func go(to card: CardID?) {
         guard let card else { return place.go(to: .top) }
         let hasSettings = registry.runningCards.contains { $0.id == card && CardPart.hasSettings($0) }
-        place.go(to: hasSettings ? .card(card) : .cards)
+        place.go(to: hasSettings ? .card(card) : registry.isInstalled(card) ? .cards : .addons)
     }
 
     /// The window without showing it, for screenshots.

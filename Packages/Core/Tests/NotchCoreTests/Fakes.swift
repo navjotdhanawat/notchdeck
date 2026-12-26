@@ -42,3 +42,34 @@ final class FakePermission: Permission {
 func until(_ condition: () -> Bool) async {
     for _ in 0..<200 where !condition() { try? await Task.sleep(for: .milliseconds(5)) }
 }
+
+@Observable final class FakeAddon: AddonCard {
+    let id: CardID
+    let title = "Addon", summary = "An addon.", icon = "star"
+    let accent = Color.red
+    let downloadSize: Int64 = 1_000
+    var isInstalled = false
+    var installs = 0
+    var starts = 0
+    var stops = 0
+    var error: (any Error)?
+    var keepsFiles = false
+    /// Holds the install until it is finished or cancelled.
+    var waits = false
+
+    init(_ id: CardID) { self.id = id }
+    func install(_ report: @escaping @MainActor (InstallProgress) -> Void) async throws {
+        installs += 1
+        report(InstallProgress(step: "Half", fraction: 0.5))
+        while waits { try await Task.sleep(for: .milliseconds(5)) }
+        if let error { throw error }
+        isInstalled = true
+    }
+    func uninstall() throws {
+        if keepsFiles { throw Broken() }
+        isInstalled = false
+    }
+    func start() async throws { starts += 1 }
+    func stop() { stops += 1 }
+    func expanded(_ placement: CardPlacement) -> some View { Text(title) }
+}

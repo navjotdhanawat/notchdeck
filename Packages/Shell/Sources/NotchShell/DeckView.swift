@@ -220,6 +220,12 @@ struct CardPage: View {
             HStack(spacing: Space.md) { ForEach(0..<4, id: \.self) { _ in Placeholder(height: 64) } }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Loading \(card.title)")
+        case .installing(let progress):
+            VStack(spacing: Space.xs) {
+                CardStateView(CardMessage(icon: card.icon, title: "Installing \(card.title)", detail: progress.step, action: "Cancel"),
+                              accent: card.accent) { model.registry.turnOff(card.id) }
+                ProgressLine(progress.fraction, label: "Installing \(card.title)")
+            }
         case .needsPermission(let need):
             CardStateView(CardMessage(icon: "lock", title: "\(need.name) access is off", detail: need.reason,
                                       action: need.isDenied ? "Open System Settings" : "Allow Access"),
@@ -227,7 +233,7 @@ struct CardPage: View {
                 if need.isDenied, let url = need.settingsURL { NSWorkspace.shared.open(url) } else { model.registry.retry(card.id) }
             }
         case .failed(let reason):
-            CardStateView(CardMessage(icon: "exclamationmark.triangle", title: "Unable to start \(card.title)",
+            CardStateView(CardMessage(icon: "exclamationmark.triangle", title: "Unable to \(model.registry.isInstalled(card.id) ? "start" : "install") \(card.title)",
                                       detail: reason, action: "Try Again"),
                           accent: card.accent) { model.registry.retry(card.id) }
         }

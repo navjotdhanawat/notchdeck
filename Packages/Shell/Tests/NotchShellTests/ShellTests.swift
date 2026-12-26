@@ -39,6 +39,18 @@ func running(_ cards: [any NotchCard], off: [CardID] = []) async -> CardRegistry
     return registry
 }
 
+@Observable final class StubAddon: AddonCard {
+    let id: CardID = "addon", title = "Addon", summary = "An addon.", icon = "star"
+    let accent = Color.red, downloadSize: Int64 = 1
+    var isInstalled = false
+    let widgetWidth: WidgetWidth? = .flexible
+    func install(_ report: @escaping @MainActor (InstallProgress) -> Void) async throws { isInstalled = true }
+    func uninstall() throws { isInstalled = false }
+    func start() async throws {}
+    func stop() {}
+    func expanded(_ placement: CardPlacement) -> some View { Text(title) }
+}
+
 let notch = NotchGeometry(width: 185, height: 32, hasNotch: true)
 
 struct WindowSpaceTests {
@@ -110,6 +122,17 @@ struct PageTests {
         registry.turnOff("b")
         #expect(!model.pages.contains(.card("b")))
         #expect(model.widgetCards.isEmpty)
+    }
+
+    @Test func anAddonHasNoPageUntilItIsInstalled() async {
+        let registry = await running([StubCard("a"), StubCard("b"), StubAddon()])
+        let model = DeckModel(registry: registry, geometry: notch)
+        #expect(model.pages == [.home, .card("a"), .card("b")] && model.widgetCards.isEmpty)
+        registry.turnOn("addon")
+        #expect(model.pages.contains(.card("addon")), "its page shows how far the download is")
+        for _ in 0..<200 where registry.phase(of: "addon") != .running { try? await Task.sleep(for: .milliseconds(5)) }
+        registry.uninstall("addon")
+        #expect(!model.pages.contains(.card("addon")))
     }
 
     @Test func homePutsStretchingWidgetsFirst() async {

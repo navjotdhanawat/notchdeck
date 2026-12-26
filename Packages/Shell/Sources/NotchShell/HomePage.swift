@@ -60,6 +60,7 @@ private struct WidgetContent: View {
         switch model.registry.phase(of: card.id) {
         case .running: CardPart.expanded(card, .widget)
         case .starting: Placeholder(height: 104)
+        case .installing: note("Installing", action: "Show") { model.show(.card(card.id)) }
         case .off: note("Off", action: "Turn On") { model.registry.turnOn(card.id) }
         case .needsPermission: note("Needs permission", action: "Show") { model.show(.card(card.id)) }
         case .failed: note("Not working", action: "Show") { model.show(.card(card.id)) }

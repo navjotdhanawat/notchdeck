@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settings: SettingsWindow?
     private let hotKeys = HotKeys()
     private var updater: Updater?
+    private var shortcuts: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if Checks.runIfAsked() { return }
@@ -26,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         registry?.stopCards()
         shell?.stop()
+        shortcuts?.cancel()
         hotKeys.unregisterAll()
     }
 
@@ -51,8 +53,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         registry.startCards()
         shell.start()
+        // An addon that is not installed takes no shortcut from other apps.
+        let installed = Observations { Set(registry.installedCards.map(\.id)) }
+        shortcuts = Task { [weak self] in
+            var known: Set<CardID>?
+            for await ids in installed where ids != known {
+                known = ids
+                self?.registerShortcuts()
+            }
+        }
+    }
+
+    private func registerShortcuts() {
+        hotKeys.unregisterAll()
         register(UInt32(kVK_ANSI_D), "the deck") { [weak shell] in shell?.toggle() }
-        for card in registry.cards {
+        for card in registry?.installedCards ?? [] {
             guard let shortcut = card.shortcut else { continue }
             let id = card.id
             register(shortcut.keyCode, card.title) { [weak shell] in shell?.toggle(id) }

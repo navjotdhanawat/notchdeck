@@ -83,6 +83,31 @@ public struct WidgetMessage<Footer: View>: View {
     }
 }
 
+/// How far something is, along the bottom of a page.
+public struct ProgressLine: View {
+    let fraction: Double
+    let label: String
+
+    public init(_ fraction: Double, label: String) {
+        self.fraction = fraction
+        self.label = label
+    }
+
+    public var body: some View {
+        Capsule().fill(Palette.wellStrong)
+            .frame(height: 4)
+            .overlay(alignment: .leading) {
+                GeometryReader { space in
+                    Capsule().fill(Palette.highlight.color).frame(width: max(4, space.size.width * fraction))
+                }
+            }
+            .animation(Motion(reduced: false).hover, value: fraction)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0))))
+    }
+}
+
 /// A still placeholder. It does not shimmer, so nothing moves while you wait.
 public struct Placeholder: View {
     let width: CGFloat?

@@ -62,6 +62,7 @@ public final class DeckShell {
 
     /// A card's own shortcut. It closes the deck when that card is already in front.
     public func toggle(_ id: CardID) {
+        if registry.phase(of: id) == .running, registry.card(id)?.shortcutPressed() == true { return }
         guard let deck = currentDeck else { return }
         if deck.model.phase == .open, deck.model.page == .card(id) {
             deck.close("shortcut")

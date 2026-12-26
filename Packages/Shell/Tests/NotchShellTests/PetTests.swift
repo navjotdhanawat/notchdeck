@@ -18,8 +18,10 @@ struct PetTests {
 
     @Test func neverLeavesItsWindowAndHidesQuickly() {
         var motion = PetMotion()
-        let furthest = run(&motion, .listen, seconds: 4).max() ?? 0
-        #expect(furthest * 1.2 < PetStage.size.height)
+        for pose in PetPose.allCases {
+            let furthest = run(&motion, pose, seconds: 3).max() ?? 0
+            #expect(furthest * 1.2 < PetStage.size.height, "\(pose)")
+        }
         _ = run(&motion, nil, seconds: 0.8)
         #expect(motion.isHidden)
     }
@@ -44,5 +46,20 @@ struct PetTests {
         #expect(radii.allSatisfy { $0 > 0 && $0 < 0.3 })
         // Past the round end no step is a jump.
         #expect(zip(radii.dropFirst(8), radii.dropFirst(9)).allSatisfy { abs($0 - $1) < 0.012 })
+    }
+
+    @Test func hopsEndByThemselves() {
+        var motion = PetMotion()
+        let hops = run(&motion, .cheer, seconds: 1.6)
+        #expect((hops.suffix(130).max() ?? 0) - (hops.suffix(130).min() ?? 0) > 6)
+        _ = run(&motion, .cheer, seconds: 1)
+        let rest = run(&motion, .cheer, seconds: 1)
+        #expect((rest.max() ?? 0) - (rest.min() ?? 0) < 1 && motion.joy > 0.9)
+    }
+
+    @Test func looksUpToThinkWhereverThePointerIs() {
+        var motion = PetMotion()
+        _ = run(&motion, .think, seconds: 2, pointer: CGPoint(x: 1, y: 1))
+        #expect(motion.look.y < -0.9)
     }
 }

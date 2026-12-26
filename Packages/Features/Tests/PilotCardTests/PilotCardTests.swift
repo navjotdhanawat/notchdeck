@@ -119,4 +119,32 @@ struct PilotCardTests {
         card.stop()
         try? FileManager.default.removeItem(at: folder)
     }
+
+    @Test func thePetRestsWhileNothingChanges() async {
+        let card = make()
+        card.begin(card.examples[0])
+        await until { if case .asking = card.stage { true } else { false } }
+        #expect(card.pet == .listen)
+        await until { card.pet == nil }
+        #expect(card.pet == nil && card.light?.mood == .asking && card.live != nil, "the question itself stays")
+        card.answer(true)
+        #expect(card.pet == .peek, "the next change brings it back")
+        await until { card.pet == .cheer }
+        #expect(card.pet == .cheer)
+        await until { card.pet == nil }
+        #expect(card.pet == nil)
+    }
+
+    @Test func thePetNodsAtANo() async {
+        let card = make()
+        card.begin(card.examples[0])
+        await until { if case .asking = card.stage { true } else { false } }
+        card.answer(false)
+        #expect(card.pet == .nod)
+        await until { if case .finished = card.stage { true } else { false } }
+        #expect(card.pet == .nod)
+        card.begin(nil)
+        #expect(card.pet == .listen && !card.declined)
+        card.stop()
+    }
 }

@@ -46,12 +46,20 @@ struct PetCheck {
             await pause(1200)
             await Shot.take(area, to: folder.appending(path: "\(name)-6-peek.png"))
             if dark { await cost("peeking") }
+            for (pose, moment) in [(PetPose.think, 900), (.cheer, 180), (.nod, 150)] {
+                card.pet = pose
+                for part in 1...2 {
+                    await pause(moment)
+                    await Shot.take(area, to: folder.appending(path: "\(name)-7-\(pose)-\(part).png"))
+                }
+                await pause(500)
+            }
             card.pet = nil; card.light = nil; card.live = nil
             report.check("\(name): it goes back in and nothing of it is left", await until(2) { shell.petWindow == nil })
             await pause(700)
             if dark { await cost("asleep") }
-            let after = await Shot.take(area, to: folder.appending(path: "\(name)-7-gone.png"))
-            report.check("\(name): the notch looks as before", empty != nil && empty == after)
+            let after = await Shot.take(area, to: folder.appending(path: "\(name)-8-gone.png"))
+            report.check("\(name): the notch looks as before", Shot.same(empty, after))
         }
         card.pet = .listen
         await pause(300)
@@ -83,6 +91,14 @@ enum Shot {
         guard (try? task.run()) != nil else { return nil }
         while task.isRunning { await pause(10) }
         return NSImage(contentsOf: url)?.tiffRepresentation
+    }
+
+    /// Equal but for one level of color, which the screen's own rounding changes between two pictures of a still window.
+    static func same(_ one: Data?, _ other: Data?) -> Bool {
+        guard let one = one.flatMap(NSBitmapImageRep.init(data:)), let other = other.flatMap(NSBitmapImageRep.init(data:)),
+              one.bitsPerSample == 8, one.bytesPerRow == other.bytesPerRow, one.pixelsHigh == other.pixelsHigh,
+              let a = one.bitmapData, let b = other.bitmapData else { return false }
+        return (0..<one.bytesPerRow * one.pixelsHigh).allSatisfy { abs(Int(a[$0]) - Int(b[$0])) <= 1 }
     }
 
     static func cpuSeconds() -> Double {

@@ -47,7 +47,7 @@ private final class PetFigure {
     let root = Entity()
     private let drop = Entity()
     private let face = Entity()
-    private var eyes: [(side: Float, eye: Entity, pupil: Entity)] = []
+    private var eyes: [(side: Float, eye: Entity, pupil: Entity, smile: Entity)] = []
 
     init() {
         root.addChild(drop)
@@ -76,7 +76,16 @@ private final class PetFigure {
             pupil.addChild(spark)
             eye.addChild(pupil)
             face.addChild(eye)
-            eyes.append((side, eye, pupil))
+            // An eye that smiles is an arch. Balls close together make a round stroke.
+            let smile = Entity()
+            for step in -12...12 {
+                let bead = ModelEntity(mesh: ball, materials: [plain(Palette.ink)]), t = Float(step) / 12
+                bead.scale = SIMD3(repeating: 0.0125)
+                bead.position = [0.05 * t, 0.028 - 0.05 * t * t, 0]
+                smile.addChild(bead)
+            }
+            face.addChild(smile)
+            eyes.append((side, eye, pupil, smile))
         }
 
         // One soft light in front, and two behind that draw its edge on a dark window.
@@ -104,14 +113,21 @@ private final class PetFigure {
 
         let out = Float(min(max((motion.reach - 27) / 31, 0), 1))
         let x = Float(motion.look.x), y = Float(motion.look.y)
-        for (side, eye, pupil) in eyes {
+        for (side, eye, pupil, smile) in eyes {
             let height = 0.155 + 0.115 * out - 0.022 * y
             let across = side * 0.092 + 0.035 * x
             let place = InkShape.surface(across: across, at: height)
             // Flat on the surface, or the curve of the body cuts into it and it looks angry.
             eye.position = place.point + place.normal * 0.004
             eye.orientation = simd_quatf(from: [0, 0, 1], to: place.normal)
-            eye.scale = [0.06, 0.078 * max(1 - Float(motion.blink), 0.06), 0.03]
+            let joy = Float(motion.joy)
+            // The eye closes, then the arch opens where it was.
+            eye.isEnabled = joy < 0.5
+            smile.isEnabled = !eye.isEnabled
+            eye.scale = [0.06, 0.078 * max(min(1 - Float(motion.blink), 1 - 2 * joy), 0.06), 0.03]
+            smile.position = eye.position
+            smile.orientation = eye.orientation
+            smile.scale = [1, min(max(2 * joy - 1, 0.1), 1.1), 1]
             pupil.position = [0.24 * x, -0.22 * y, 0.62]
             pupil.scale = [0.56, 0.6, 0.5]
         }

@@ -122,8 +122,13 @@ A drop of the notch's own black, with two eyes. It is Pilot's face, and never co
 | --- | --- |
 | Asleep | Away, and nothing of it runs |
 | Woken, or has a question | Peeks for a moment, then hangs 58 pt out and leans in |
-| Thinking, working | Only its eyes, 27 pt |
-| Done | Slips back in |
+| Thinking | Looks up and sways, 42 pt |
+| Working | Only its eyes, 27 pt |
+| Done | Hops with smiling eyes, then slips back in |
+| Got a no | Nods, then slips back in |
+
+It stays out while Pilot listens. After any other change it stays 4 seconds, then rests behind the notch until the next
+one. The light and the live info stay, so a question is never missed.
 
 Its eyes follow the pointer, and it blinks. Clicks go through it. With Reduce Motion it is there at once and holds
 still. It can be turned off without the light.
